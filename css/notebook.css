@@ -1,0 +1,85 @@
+.notebook {
+  --paper: #f8f6ef;
+  --ink: #272b29;
+  --title: #343c3d;
+  --quiet: #596360;
+  --accent: #255b70;
+  --rule: #d5d6c9;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 1.15rem;
+  line-height: 1.55;
+}
+html[data-theme="dark"] .notebook {
+  --paper: #1c293e;
+  --ink: #e3e5df;
+  --title: #d0d9e5;
+  --quiet: #b1bdc8;
+  --accent: #a8cee3;
+  --rule: #435169;
+}
+.notebook::before {
+  content: "";
+  display: block;
+  height: clamp(46px, 8vw, 100px);
+  background: url("/resource/pics/control-trajectories.png") center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+.notebook .skip-link { position: absolute; left: 1rem; top: -5rem; }
+.notebook .skip-link:focus { top: 0.5rem; background: var(--paper); }
+.notebook a { color: var(--accent); border: 0; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.17em; }
+.notebook a:hover { color: var(--ink); }
+.notebook :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.masthead, .folio, .notebook main {
+  box-sizing: border-box;
+  width: min(100% - 3rem, 53rem);
+  margin-inline: auto;
+}
+.masthead, .folio, .parts { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.masthead { padding-block: clamp(1.6rem, 4.3vw, 3.6rem) 2.5rem; }
+.masthead .name { color: var(--ink); font-weight: 600; }
+.masthead nav { display: flex; gap: 1.15rem; flex-wrap: wrap; }
+.masthead [aria-current] { color: var(--ink); }
+.notebook main { width: min(100% - 3rem, 49.5rem); }
+.notebook h1, .notebook h2 { color: var(--title); font-weight: 400; }
+.notebook h1 { font-size: clamp(2.45rem, 5.1vw, 3.65rem); line-height: 1.07; letter-spacing: -0.035em; margin: 0; }
+.notebook h2 { font-size: 1.65rem; line-height: 1.2; letter-spacing: -0.015em; margin: 2.1rem 0 0.55rem; }
+.notebook .title { margin: 0 0 1.45rem; }
+.notebook p, .notebook li, .notebook dd { font-size: inherit; line-height: 1.55; }
+.notebook p { margin: 0 0 1rem; }
+.notebook .meta, .notebook figcaption, .folio, .contacts, .parts, .notebook .reading { font-size: 1rem; color: var(--quiet); }
+.notebook .meta { margin: 0 0 0.65rem; }
+.about .portrait { float: right; object-fit: cover; margin: 0.25rem 0 0.8rem 1.5rem; }
+.notebook .contacts { clear: both; margin-top: 1.6rem; }
+.folio { margin-top: 3.5rem; padding: 1.1rem 0 2.5rem; border-top: 1px solid var(--rule); }
+.folio .theme-toggle { position: static; padding: 0; background: transparent; border: 0; box-shadow: none; color: var(--accent); font: inherit; text-decoration: underline; transform: none; }
+.notebook .links-list, .notebook .index-list { margin: 0; }
+.links-list dt, .index-list li { margin-top: 1rem; }
+.links-list dd, .notebook .index-list p { margin: 0.15rem 0 0; color: var(--quiet); }
+.notebook .index-list { padding-left: 1.8rem; }
+.index-list li::marker { color: var(--quiet); font-style: italic; font-size: 0.95rem; }
+.index-list li { padding-inline-start: 0.35rem; }
+.tour-post p, .tour-post ol { max-width: 66ch; }
+.tour-post ol { padding-inline-start: 1.65rem; }
+.tour-post li { margin: 0.35rem 0; }
+.tour-post .equation, .tour-post p, .tour-post li { overflow-x: auto; }
+.tour-post .equation { margin: 1.3rem 0; padding: 0.25rem 0.1rem; font-size: 0.99rem; }
+.tour-post mjx-container[display="true"] { text-align: left !important; margin: 0 !important; }
+.tour-post figure { margin: 1.5rem 0; }
+.tour-post figure img { box-sizing: border-box; display: block; max-width: 100%; width: auto; max-height: 19rem; margin: auto; background: white; }
+.tour-post figcaption { margin-top: 0.55rem; text-align: center; line-height: 1.4; }
+.tour-post .paired { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
+.tour-post details { border-left: 2px solid var(--rule); padding-left: 0.8rem; margin: 1rem 0; min-width: 0; }
+.tour-post summary { cursor: pointer; font-size: 1.02rem; color: var(--accent); }
+.tour-post details[open] summary { margin-bottom: 0.8rem; }
+.tour-post .reading { margin: 2rem 0; }
+.tour-post .reading h2 { font-size: 1.2rem; }
+.parts { flex-wrap: wrap; padding-top: 1rem; border-top: 1px solid var(--rule); }
+@media (max-width: 600px) {
+  .masthead, .folio, .notebook main { width: calc(100% - 2.25rem); }
+  .masthead { flex-wrap: wrap; row-gap: 0.4rem; padding: 1.3rem 0 1.85rem; }
+  .masthead nav { gap: 0.85rem; font-size: 1rem; }
+  .about .portrait { width: 95px; height: 95px; margin-left: 0.8rem; }
+  .notebook { font-size: 1.075rem; }
+  .tour-post .paired { grid-template-columns: 1fr; }
+}

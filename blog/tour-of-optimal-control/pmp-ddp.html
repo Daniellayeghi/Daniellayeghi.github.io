@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Costates, a local quadratic approximation and the forward and backward passes.">
+  <title>PMP &amp; DDP · Tour of Optimal Control · Daniel Layeghi</title>
+  <link rel="stylesheet" href="/css/site-common.css">
+
+  <link rel="stylesheet" href="/css/notebook.css">
+  <script src="/js/theme-toggle.js"></script>
+  <script defer src="/js/tour-math.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+</head>
+<body class="notebook">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead">
+    <a class="name" href="/">Daniel Layeghi</a>
+    <nav aria-label="Primary"><a href="/blog/">Writing</a> <a href="/papers/">Papers</a> <a href="/projects/">Projects</a></nav>
+  </header>
+  <main id="main"><article class="tour-post"><header class="title"><p class="meta"><a href="./">Tour of Optimal Control</a> · Part 3 of 6</p><h1>PMP &amp; DDP</h1></header>
+<h2>Problem statement</h2>
+<p>For nonlinear dynamics, we rarely know the value at every state. From a given initial state we can roll out a single control sequence. Which derivatives tell us how to improve it?</p>
+<p><strong>Aim.</strong> Derive the costate equations in Pontryagin’s maximum principle and the local feedback update in differential dynamic programming.</p>
+<h2>The Bellman objective along a trajectory</h2>
+<p>In discrete time let \(\vec f\) be the one-step transition. Suppress the time arguments of the value functions, with the value on the right evaluated at the next step.</p>
+<div class="equation" tabindex="0">\[
+v(\vec{x}_t) = \min_{\vec{u}_t \in \vec{U}} \left[ \underbrace{\ell(\vec{x}_t, \vec{u}_t) + v(\vec{f}(\vec{x}_t, \vec{u}_t))}_{Q(\vec{x}_t, \vec{u}_t)} \right]
+\]</div>
+<p>Expanding around the nominal state and control gives the derivatives of \(Q\). The value gradient in both lines is evaluated at \(\vec x_{t+1}=\vec f(\vec x_t,\vec u_t)\).</p>
+<div class="equation" tabindex="0">\[
+\begin{aligned}
+\nabla_{\vec x_t}Q &amp;= \nabla_{\vec{x}_t} \ell + (\nabla_{\vec{x}_t}\vec f)^\top \nabla_{\vec x}v\\
+\nabla_{\vec u_t}Q &amp;= \nabla_{\vec{u}_t} \ell + (\nabla_{\vec{u}_t}\vec f)^\top \nabla_{\vec x}v
+\end{aligned}
+\]</div>
+<details><summary>First-order expansion and stationarity</summary>
+<div class="equation" tabindex="0">\[
+Q(\vec{x}_t + \delta \vec{x}_t, \vec{u}_t + \delta \vec{u}_t) \approx
+Q(\vec{x}_t, \vec{u}_t) +
+\begin{bmatrix}
+(\nabla_{\vec{x}_t} Q)^\top &amp; (\nabla_{\vec{u}_t} Q)^\top
+\end{bmatrix}
+\begin{bmatrix}
+\delta \vec{x}_t \\
+\delta \vec{u}_t
+\end{bmatrix}
+\]</div>
+<div class="equation" tabindex="0">\[
+\begin{aligned}
+    \ell(\vec{x}_t + \delta \vec{x}_t, \vec{u}_t + \delta \vec{u}_t) &amp;\approx \ell(\vec{x}_t, \vec{u}_t) + \nabla_{\vec{x}_t} \ell \cdot \delta \vec{x}_t + \nabla_{\vec{u}_t} \ell \cdot \delta \vec{u}_t\\
+    v(\vec{f}(\vec{x}_t + \delta \vec{x}_t, \vec{u}_t + \delta \vec{u}_t)) &amp;\approx v(\vec{f}(\vec{x}_t, \vec{u}_t)) + ((\nabla_{\vec{x}_t}\vec f)^\top \nabla_{\vec x}v) \cdot \delta \vec{x}_t + ((\nabla_{\vec{u}_t}\vec f)^\top \nabla_{\vec x}v) \cdot \delta \vec{u}_t
+\end{aligned}
+\]</div>
+<div class="equation" tabindex="0">\[
+\begin{aligned}
+\delta \vec u^*_t &amp;\in \arg\min_{\delta \vec u_t\,:\,\vec u_t+\delta\vec u_t\in\vec U}\left[Q(\vec{x}_t + \delta \vec{x}_t, \vec{u}_t + \delta \vec{u}_t)\right]\\
+\vec 0 &amp;= \nabla_{\vec{u}_t} Q = \nabla_{\vec{u}_t} \ell + (\nabla_{\vec{u}_t}\vec f)^\top \nabla_{\vec x}v
+\end{aligned}
+\]</div>
+</details>
+<h2>Pontryagin’s maximum principle</h2>
+<p>Return to continuous time, where \(\vec f\) denotes the state derivative. When the value is differentiable along the optimal trajectory, the costate is \(\vec p_t=\nabla_{\vec x}v(\vec x_t,t)\). With our cost-minimising sign convention the Hamiltonian is</p>
+<div class="equation" tabindex="0">\[
+H(\vec x_t, \vec u_t, \vec p_t) = \ell(\vec x_t, \vec u_t) + \vec f^\top(\vec x_t, \vec u_t) \vec p_t
+\]</div>
+<p>The state starts at \(\vec x_0\). With fixed terminal time and free terminal state, the costate ends at \(\vec p_T=\nabla_{\vec x_T}\ell_T(\vec x_T)\). Differentiating the value gradient along a smooth optimal trajectory gives the backwards costate equation. The maximum principle gives the following necessary conditions almost everywhere along the trajectory.</p>
+<div class="equation" tabindex="0">\[
+\begin{aligned}
+    \dot {\vec x}_t&amp;= \nabla_{\vec p_t} H(\vec x_t, \vec u_t, \vec p_t)\\
+    -\dot{\vec{p}}^*_t &amp;= \nabla_{\vec x_t} H(\vec x_t, \vec u_t, \vec p_t)\\
+    \vec u^*_t &amp;\in \arg\min_{\vec u_t\in\vec U}\left[H(\vec x_t, \vec u_t, \vec p_t)\right]
+\end{aligned}
+\]</div>
+<details><summary>Differentiating along the optimal trajectory</summary>
+<p>At a smooth interior optimum the control derivative of the Hamiltonian vanishes. This removes the term from differentiating the minimiser when taking the state derivative of HJB.</p>
+<div class="equation" tabindex="0">\[
+\dot {\vec x_t} = \nabla_{\vec p_t} H(\vec x_t, \vec u_t, \vec p_t)
+\]</div>
+<div class="equation" tabindex="0">\[
+\vec 0 = \nabla_{\vec{u}_t} \ell(\vec x_t, \vec u_t)+ (\nabla_{\vec{u}_t} \vec{f}(\vec x_t, \vec u_t))^\top \vec p_t
+\]</div>
+<div class="equation" tabindex="0">\[
+\begin{aligned}
+-\dot{\vec{p}}^* &amp;= -\frac{d}{dt} \left( \frac{\partial v(\vec{x},t)}{\partial \vec{x}} \right) = -\frac{\partial}{\partial t} \left( \frac{\partial v}{\partial \vec{x}} \right) - \frac{\partial}{\partial \vec{x}} \left( \frac{\partial v}{\partial \vec{x}} \right) \cdot \dot{\vec{x}}^*\\
+&amp;= -\frac{\partial}{\partial \vec{x}} \left( \frac{\partial v}{\partial t} \right) - \frac{\partial}{\partial \vec{x}} \left( \frac{\partial v}{\partial \vec{x}} \right) \cdot \vec{f} \\
+&amp;= -\frac{\partial}{\partial \vec{x}} \left( \frac{\partial v}{\partial t} +  \frac{\partial v}{\partial \vec{x}} \cdot \vec{f}  \right) + \left( \frac{\partial \vec{f}}{\partial \vec{x}} \right)^\top \frac{\partial v}{\partial \vec{x}}\\
+&amp;= \frac{\partial \ell}{\partial \vec{x}} + \left( \frac{\partial \vec{f}}{\partial \vec{x}} \right)^\top \vec{p}^*
+\end{aligned}
+\]</div>
+<div class="equation" tabindex="0">\[
+\begin{aligned}
+-\dot{\vec{p}}^*_t &amp;= \nabla_{\vec x_t} \ell(\vec x_t, \vec u_t) + (\nabla_{\vec x_t} \vec{f}(\vec x_t, \vec u_t))^\top\vec{p}^*_t\\
+-\dot{\vec{p}}^*_t &amp;= \nabla_{\vec x_t} H(\vec x_t, \vec u_t, \vec p_t)
+\end{aligned}
+\]</div>
+</details>
+<p>A shooting method must satisfy boundary conditions at opposite ends of the trajectory. A forward–backward sweep rolls the state forwards under the current controls, propagates the costate backwards, and proposes a control update. A fresh rollout gives the cost of that update.</p>
+<h2>Differential dynamic programming</h2>
+<p>DDP takes a second-order expansion of the discrete \(Q\) around the rollout. For an unconstrained control with positive definite control Hessian, minimising that quadratic gives</p>
+<div class="equation" tabindex="0">\[
+\begin{aligned}
+\delta \vec{u}^*_t &amp;= \arg\min_{\delta \vec{u}_t}\left[\widehat Q(\vec{x}_t + \delta \vec{x}_t, \vec{u}_t + \delta \vec{u}_t)\right] \\
+\delta \vec{u}^*_t &amp;= -\left( \nabla^2_{\vec{u}_t \vec{u}_t} Q \right)^{-1} \left( \nabla_{\vec{u}_t} Q + \nabla^2_{\vec{u}_t \vec{x}_t} Q \cdot \delta \vec{x}_t \right)
+\end{aligned}
+\]</div>
+<p>The first term inside the parentheses changes the nominal control. The second gives feedback on the state displacement during the new rollout. To compute the update at the previous step we propagate both derivatives of the local value approximation backwards.</p>
+<div class="equation" tabindex="0">\[
+\begin{aligned}
+\nabla_{\vec{x}_n} v^n &amp;= \nabla_{\vec{x}_n} Q - \nabla^2_{\vec{x}_n \vec{u}_n} Q \left( \nabla^2_{\vec{u}_n \vec{u}_n} Q \right)^{-1} \nabla_{\vec{u}_n} Q \\
+\nabla^2_{\vec{x}_n \vec{x}_n} v^n &amp;= \nabla^2_{\vec{x}_n \vec{x}_n} Q - \nabla^2_{\vec{x}_n \vec{u}_n} Q \left( \nabla^2_{\vec{u}_n \vec{u}_n} Q \right)^{-1} \nabla^2_{\vec{u}_n \vec{x}_n} Q
+\end{aligned}
+\]</div>
+<details><summary>The quadratic expansion and its derivatives</summary>
+<div class="equation" tabindex="0">\[
+\begin{aligned}
+Q(\vec{x}_t + \delta \vec{x}_t, \vec{u}_t + \delta \vec{u}_t) &amp;\approx Q(\vec{x}_t, \vec{u}_t) \\
+&amp;\quad + \frac{1}{2}
+\begin{bmatrix}
+1 \\
+\delta \vec{x}_t \\
+\delta \vec{u}_t
+\end{bmatrix}^\top
+\begin{bmatrix}
+0 &amp; (\nabla_{\vec{x}_t} Q)^\top &amp; (\nabla_{\vec{u}_t} Q)^\top \\
+\nabla_{\vec{x}_t} Q &amp; \nabla^2_{\vec{x}_t \vec{x}_t} Q &amp; \nabla^2_{\vec{x}_t \vec{u}_t} Q \\
+\nabla_{\vec{u}_t} Q &amp; \nabla^2_{\vec{u}_t \vec{x}_t} Q &amp; \nabla^2_{\vec{u}_t \vec{u}_t} Q
+\end{bmatrix}
+\begin{bmatrix}
+1 \\
+\delta \vec{x}_t \\
+\delta \vec{u}_t
+\end{bmatrix}
+\end{aligned}
+\]</div>
+<div class="equation" tabindex="0">\[
+\begin{aligned}
+\nabla_{\vec{x}_t} Q &amp;= \nabla_{\vec{x}_t} \ell + \left( \nabla_{\vec{x}_t} \vec{f} \right)^\top \nabla_{\vec{x}_{t+1}} v \\
+\nabla_{\vec{u}_t} Q &amp;= \nabla_{\vec{u}_t} \ell + \left( \nabla_{\vec{u}_t} \vec{f} \right)^\top \nabla_{\vec{x}_{t+1}} v \\
+\nabla^2_{\vec{x}_t \vec{x}_t} Q &amp;= \nabla^2_{\vec{x}_t \vec{x}_t} \ell + \left( \nabla_{\vec{x}_t} \vec{f} \right)^\top \nabla^2_{\vec{x}_{t+1}\vec{x}_{t+1}} v\,\nabla_{\vec{x}_t}\vec{f} + \left( \nabla_{\vec{x}_{t+1}} v \right)^\top \nabla^2_{\vec{x}_t \vec{x}_t} \vec{f} \\
+\nabla^2_{\vec{u}_t \vec{u}_t} Q &amp;= \nabla^2_{\vec{u}_t \vec{u}_t} \ell + \left( \nabla_{\vec{u}_t} \vec{f} \right)^\top \nabla^2_{\vec{x}_{t+1}\vec{x}_{t+1}} v\,\nabla_{\vec{u}_t}\vec{f} + \left( \nabla_{\vec{x}_{t+1}} v \right)^\top \nabla^2_{\vec{u}_t \vec{u}_t} \vec{f} \\
+\nabla^2_{\vec{u}_t \vec{x}_t} Q &amp;= \nabla^2_{\vec{u}_t \vec{x}_t} \ell + \left( \nabla_{\vec{u}_t} \vec{f} \right)^\top \nabla^2_{\vec{x}_{t+1}\vec{x}_{t+1}} v\,\nabla_{\vec{x}_t}\vec{f} + \left( \nabla_{\vec{x}_{t+1}} v \right)^\top \nabla^2_{\vec{u}_t \vec{x}_t} \vec{f}
+\end{aligned}
+\]</div>
+</details>
+<p>Initialise the gradient and Hessian at the terminal state from \(\ell_T\). Work back through the nominal trajectory and roll out again from \(\vec x_0\) using the new controls. The approximation is local to the states on that trajectory.</p>
+<h2>Value along the optimal flow</h2>
+<p>Under a smooth optimal control the total derivative of value is the negative running cost.</p>
+<div class="equation" tabindex="0">\[
+\begin{aligned}
+    \frac{\partial v(\vec x_t, t)}{\partial t} + \frac{\partial v(\vec x_t, t)}{\partial \vec x_t}\cdot\frac{d\vec x_t}{dt} &amp;= -\ell(\vec x_t, \vec u_t)\\
+    \frac{dv(\vec x_t, t)}{dt} &amp;= -\ell(\vec x_t, \vec u_t)
+\end{aligned}
+\]</div>
+<p>For nonnegative running cost, value decreases along the optimal flow. In the stationary case, its state gradient tells us which component of the velocity contributes to that decrease.</p>
+<figure><div class="paired"><img loading="lazy" src="figures/proj_below.png" alt="Optimal flow and the gradient of the value function"><img loading="lazy" src="figures/proj_above.png" alt="Non-optimal flow at the same state"></div><figcaption>Optimal and non-optimal flows in the stationary case. Green shows the sign of the component along the value gradient.</figcaption></figure>
+<details><summary>Cost of a feasible trajectory</summary>
+<p>For the same initial state and horizon, a feasible control sequence gives an upper bound on the optimal cost.</p>
+<div class="equation" tabindex="0">\[
+\begin{aligned}
+\Tilde{v}(\vec x_{{t_0}}, t_0) &amp;= \ell_T(\vec x_T) + \int_{t_0}^T \ell(\vec x_t, \vec u_t) dt\\
+&amp;= v(\vec x_T,T) + \int_{t_0}^T \ell(\vec x_t, \vec u_t) dt\\
+&amp;\geq v(\vec x_{t_{0}}, t_0)
+\end{aligned}
+\]</div>
+</details>
+<aside class="reading"><h2>References</h2><ul><li><a href="https://liberzon.csl.illinois.edu/teaching/cvoc/">Daniel Liberzon, Calculus of Variations and Optimal Control Theory</a></li><li><a href="https://doi.org/10.1007/BF00925746">David H. Jacobson, New second-order and first-order algorithms for determining optimal control</a></li></ul></aside>
+<nav class="parts" aria-label="Series navigation"><a rel="prev" href="hjb-lqr.html">← HJB &amp; LQR</a><a rel="next" href="stochastic-hjb.html">Stochastic HJB →</a></nav></article>
+  </main>
+  <footer class="folio"><a href="/">Daniel Layeghi</a><span data-theme-control></span></footer>
+</body>
+</html>

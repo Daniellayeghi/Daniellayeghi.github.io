@@ -1,51 +1,27 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
 <head>
-<meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Blog</title>
-<meta name="description" content="Technical notes on optimal control, reinforcement learning, and applied mathematics."/>
-<script src="../js/theme-toggle.js"></script>
-<link rel="stylesheet" href="../css/site-common.css" type="text/css"/>
-<link rel="stylesheet" href="../css/blog-index.css" type="text/css"/>
-</head>
-<body>
-  <main role="main">
-    <div class="container">
-      <p class="back"><a href="/">&#8592; Back to home</a></p>
-      <header class="page-header index-header">
-        <p class="index-eyebrow">Research notebook</p>
-        <h1>Posts</h1>
-        <p class="index-intro">Short notes on papers and ideas I found worth unpacking.</p>
-      </header>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Notes on optimal control, robot learning and trajectory optimisation.">
+  <title>Writing · Daniel Layeghi</title>
+  <link rel="stylesheet" href="/css/site-common.css">
 
-      <ul class="post-list">
-        <li class="post-item">
-          <a class="post-link" href="/blog/optimal-control-via-combined-inference-and-numerical-optimization.html">
-            <span class="post-body">
-              <span class="post-title">Combining Sampling and Gradient Based Optimization for Control</span>
-              <span class="post-summary">Control as inference, and on combining sampling with direct optimization</span>
-            </span>
-          </a>
-        </li>
-        <li class="post-item">
-          <a class="post-link" href="/blog/neural-lyapunov-and-optimal-control.html">
-            <span class="post-body">
-              <span class="post-title">Neural Lyapunov and Optimal Control</span>
-              <span class="post-summary">HJB and it's connections to value learning and neural ODEs</span>
-            </span>
-          </a>
-        </li>
-        <li class="post-item">
-          <a class="post-link" href="/blog/neural-stochastic-optimal-control.html">
-            <span class="post-body">
-              <span class="post-title">Neural Stochastic Optimal Control</span>
-              <span class="post-summary">Learning value functions under stochastic HJB and it's connections to neural SDEs</span>
-            </span>
-          </a>
-        </li>
-      </ul>
-    </div>
+  <link rel="stylesheet" href="/css/notebook.css">
+  <script src="/js/theme-toggle.js"></script>
+
+</head>
+<body class="notebook">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead">
+    <a class="name" href="/">Daniel Layeghi</a>
+    <nav aria-label="Primary"><a href="/blog/" aria-current="page">Writing</a> <a href="/papers/">Papers</a> <a href="/projects/">Projects</a></nav>
+  </header>
+  <main id="main">
+<header class="title"><h1>Writing</h1></header>
+<section><h2>Series</h2><dl class="links-list"><dt><a href="/blog/tour-of-optimal-control/">Tour of Optimal Control</a></dt><dd>Six parts, from dynamic programming to path integral control.</dd></dl></section>
+<section><h2>Research notes</h2><dl class="links-list"><dt><a href="optimal-control-via-combined-inference-and-numerical-optimization.html">Combining Sampling and Gradient Based Optimization for Control</a></dt><dd>Control as inference and second-order trajectory optimisation.</dd><dt><a href="neural-lyapunov-and-optimal-control.html">Neural Lyapunov and Optimal Control</a></dt><dd>Learning a value function from the deterministic HJB equation.</dd><dt><a href="neural-stochastic-optimal-control.html">Neural Stochastic Optimal Control</a></dt><dd>Learning a value function with noisy dynamics and nonsmooth objectives.</dd></dl></section>
   </main>
+  <footer class="folio"><a href="/">Daniel Layeghi</a><span data-theme-control></span></footer>
 </body>
 </html>

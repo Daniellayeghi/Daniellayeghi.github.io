@@ -1,37 +1,26 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<!--
-This nice minimalist style is (C) 2013 Paul Robert Lloyd (http://paulrobertlloyd.com/)
--->
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Daniel Layeghi &mdash; robotics and machine-learning engineer, founder and researcher.">
-  <title>Daniel Layeghi | Robotics and Machine Learning</title>
-  <script src="js/theme-toggle.js"></script>
-  <link rel="stylesheet" href="css/site-common.css" type="text/css">
-  <link rel="stylesheet" href="css/home.css" type="text/css">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Daniel Layeghi on robotics, optimal control, machine learning and building products.">
+  <title>About me · Daniel Layeghi</title>
+  <link rel="stylesheet" href="/css/site-common.css">
+
+  <link rel="stylesheet" href="/css/notebook.css">
+  <script src="/js/theme-toggle.js"></script>
+
 </head>
-<body>
-  <main>
-    <div class="container">
-      <header class="site-header">
-        <img class="profile-photo" src="./resource/pics/profile.jpg" alt="Portrait of Daniel Layeghi">
-        <div class="details">
-          <h1>Daniel Layeghi</h1>
-          <nav class="breadcrumb-nav" aria-label="Primary">
-            <a href="blog/index.html">Blog</a> ·
-            <a href="/robotics-index/">Robotics Index</a> ·
-            <a href="/xf/">Product graph</a> ·
-            <a href="cv.pdf">CV</a> ·
-            <a href="https://www.linkedin.com/in/daniellayeghi/">LinkedIn</a> ·
-            <a href="https://github.com/Daniellayeghi">GitHub</a> ·
-            <a href="https://scholar.google.com/citations?user=iYLENLcAAAAJ&amp;hl=en&amp;oi=ao">Google Scholar</a>
-          </nav>
-        </div>
-      </header>
-      <div class="intro">
-        <p>
+<body class="notebook">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead">
+    <a class="name" href="/">Daniel Layeghi</a>
+    <nav aria-label="Primary"><a href="/blog/">Writing</a> <a href="/papers/">Papers</a> <a href="/projects/">Projects</a></nav>
+  </header>
+  <main id="main">
+<article class="about"><header class="title"><h1>About me</h1></header>
+<img class="portrait" width="150" height="150" src="/resource/pics/profile.jpg" alt="Daniel Layeghi">
+<p>
           My work has moved between robotics, research in control and learning, and
           starting a product company. Most recently, I co-founded
           <a href="https://www.z2-labs.com/">Z2 Labs</a> because I wanted serious
@@ -47,7 +36,7 @@ This nice minimalist style is (C) 2013 Paul Robert Lloyd (http://paulrobertlloyd
           am particularly interested in connecting model-based control with learning,
           including through differentiable simulation. My PhD thesis was
           <cite><a href="https://era.ed.ac.uk/items/57d71804-6769-434f-b6b9-11462c45fb08">Optimal
-          Control Theoretic Value Function Learning</a></cite>.
+          Control Theoretic Value Function Learning</a></cite>. I’ve written up the background as a six-part series, <a href="/blog/tour-of-optimal-control/">Tour of Optimal Control</a>.
         </p>
         <p>
           Earlier, I joined <a href="https://www.automata.tech/">Automata</a> as an early
@@ -55,71 +44,9 @@ This nice minimalist style is (C) 2013 Paul Robert Lloyd (http://paulrobertlloyd
           later used in NHS pathology laboratories; Automata subsequently raised a $50M
           Series B.
         </p>
-      </div>
-
-      <section class="project-feature" aria-labelledby="robotics-index-heading">
-        <h2 id="robotics-index-heading"><a href="/robotics-index/">Robotics Index</a></h2>
-        <p>
-          An interactive map of robotics and physical AI companies for founders and
-          investors. Compare recorded funding rounds across categories, then explore
-          company profiles, investors and source evidence.
-        </p>
-      </section>
-
-      <h2>Papers</h2>
-      <div class="papers">
-        <ul class="paper-list">
-          <li class="paper-item">
-            <p>
-              <cite>Amortising Trajectory Optimisation for Residual MPC via Implicit
-              Contact Differentiation</cite>.
-              <span class="paper-links">[<a href="https://arxiv.org/abs/2607.24959">In submission</a> ·
-              <a href="https://github.com/calumarnott/mujoco/tree/3.9.0-derivatives">Code</a>]</span><br>
-              <strong>Daniel Layeghi</strong>, Thomas Corbères, Calum Arnott, Aditya
-              Kamireddypalli, Hashim Al-Obaidi, Steve Tonneau, and Michael Mistry.
-            </p>
-            <div class="iframe-container">
-              <video controls preload="metadata" playsinline title="Implicit contact differentiation video">
-                <source src="resource/mov/ift.mp4" type="video/mp4">
-                Your browser does not support the video tag.
-              </video>
-            </div>
-          </li>
-          <li class="paper-item">
-            <p>
-              <cite>Learning Long-Horizon Robot Manipulation Skills via Privileged Action</cite>.
-              <span class="paper-links">[<a href="https://arxiv.org/abs/2502.15442">CoRL 2025</a>]</span><br>
-              Xiaofeng Mao, Yucheng Xu, Zhaole Sun, Elle Miller, <strong>Daniel Layeghi</strong>, and Michael Mistry.
-            </p>
-            <div class="iframe-container">
-              <iframe width="1280" height="720" src="https://www.youtube.com/embed/4E74kLgeVas" title="Long-Horizon video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
-            </div>
-          </li>
-          <li class="paper-item">
-            <p>
-              <cite>Neural Lyapunov and Optimal Control</cite>.
-              <span class="paper-links">[<a href="https://arxiv.org/abs/2305.15244">arXiv</a> ·
-              <a href="https://github.com/Daniellayeghi/Neural_Lyapunov_and_Optimal_Control">Code</a>]</span><br>
-              <strong>Daniel Layeghi</strong>, Steve Tonneau, and Michael Mistry.
-            </p>
-            <div class="iframe-container">
-              <iframe width="1280" height="720" src="https://www.youtube.com/embed/S8Ud19IRPlI?si=pgbtfvW08C9moLz0" title="Neural Lyapunov video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
-            </div>
-          </li>
-          <li class="paper-item">
-            <p>
-              <cite>Optimal Control via Combined Inference and Numerical Optimization</cite>.
-              <span class="paper-links">[<a href="https://arxiv.org/abs/2109.11361">ICRA 2022</a> ·
-              <a href="https://github.com/Daniellayeghi/OptimisationBasedControl">Code</a>]</span><br>
-              <strong>Daniel Layeghi</strong>, Steve Tonneau, and Michael Mistry.
-            </p>
-            <div class="iframe-container">
-              <iframe width="1280" height="720" src="https://www.youtube.com/embed/rSAJ_Fyu-ko" title="Optimal Control video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
-            </div>
-          </li>
-        </ul>
-      </div>
-    </div>
-  </main><!--@main-->
+<p class="contacts"><a href="/cv.pdf">CV</a> · <a href="https://github.com/Daniellayeghi">GitHub</a> · <a href="https://scholar.google.com/citations?user=iYLENLcAAAAJ&amp;hl=en&amp;oi=ao">Google Scholar</a> · <a href="https://www.linkedin.com/in/daniellayeghi/">LinkedIn</a></p>
+</article>
+  </main>
+  <footer class="folio"><a href="/">Daniel Layeghi</a><span data-theme-control></span></footer>
 </body>
 </html>

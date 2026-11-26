@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Bellman recursion, value iteration and convergence on a finite state space.">
+  <title>DP · Tour of Optimal Control · Daniel Layeghi</title>
+  <link rel="stylesheet" href="/css/site-common.css">
+
+  <link rel="stylesheet" href="/css/notebook.css">
+  <script src="/js/theme-toggle.js"></script>
+  <script defer src="/js/tour-math.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+</head>
+<body class="notebook">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead">
+    <a class="name" href="/">Daniel Layeghi</a>
+    <nav aria-label="Primary"><a href="/blog/">Writing</a> <a href="/papers/">Papers</a> <a href="/projects/">Projects</a></nav>
+  </header>
+  <main id="main"><article class="tour-post"><header class="title"><p class="meta"><a href="./">Tour of Optimal Control</a> · Part 1 of 6</p><h1>DP</h1></header>
+<h2>Problem statement</h2>
+<p>We start with a state, a finite set of actions and a terminal cost. How do we find the cheapest sequence of actions from each initial state? Enumerating every sequence works, but it solves the same problem again each time two paths meet.</p>
+<p><strong>Aim.</strong> Derive the Bellman recursion for a finite horizon, then establish when value iteration converges.</p>
+<h2>The cost of a path</h2>
+<p>Let \(\vec x_k\in\vec X\) be the state at step \(k\), and \(\vec u_k\in\vec U\) the control. Each action takes us to \(\vec x_{k+1}=\text{next}(\vec x_k,\vec u_k)\). We pay a running cost on each transition and a terminal cost at the final node. For a given control sequence, the total is</p>
+<div class="equation" tabindex="0">\[
+J(\vec x_0) = \ell_T(\vec x_T)+ \sum_{k=0}^{T-1}\ell(\vec x_k, \vec u_k).
+\]</div>
+<p>If there are \(M\) actions at each step, there are \(M^T\) sequences of length \(T\) from a given initial state. Two sequences that reach the same state at the same step have exactly the same options left.</p>
+<h2>Dynamic programming</h2>
+<p>We work backwards from \(v_T(\vec x)=\ell_T(\vec x)\). At \(k=T-1\) we know the remaining cost at every possible successor. We choose the action with the smallest sum of immediate and remaining costs, record it, and move back one step.</p>
+<div class="equation" tabindex="0">\[
+v_k(\vec x) = \min_{\vec u \in \vec U} \left[\ell(\vec x, \vec u) + v_{k+1}\left(\text{next}(\vec x, \vec u)\right)\right],
+\]</div>
+<div class="equation" tabindex="0">\[
+\vec u^*_k(\vec x) \in \arg \min_{\vec u \in \vec U} \left[\ell(\vec x, \vec u) + v_{k+1}\left(\text{next}(\vec x, \vec u)\right)\right].
+\]</div>
+<p>By the time we reach the initial state, we have already priced every possible continuation. Following the recorded actions forwards gives an optimal path. With \(N\) states, \(M\) controls and \(T\) steps, the backwards pass takes \(O(NMT)\) operations.</p>
+<figure><img loading="lazy" src="figures/dp.png" alt="Backward dynamic programming on a finite graph"><figcaption>Running costs and costs-to-go in a backwards pass. From <a href="https://liberzon.csl.illinois.edu/teaching/cvoc/">Liberzon, fig. 5.2</a>.</figcaption></figure>
+<h2>Value iteration</h2>
+<p>For an infinite horizon, suppose the running cost is bounded and the cost at step \(k\) is discounted by \(\lambda^k\), with \(0&lt;\lambda&lt;1\). There is no final step from which to work back. Instead, start with a bounded estimate and repeatedly apply the discounted Bellman operator.</p>
+<div class="equation" tabindex="0">\[
+(\mathcal Tv)(\vec{x}) = \min_{\vec{u} \in \vec{U}} \left[\ell(\vec{x}, \vec{u}) + \lambda v(\text{next}(\vec{x}, \vec{u}))\right],
+\]</div>
+<p>The superscript in \(v^{(k)}\) now counts iterations. Update every state using the previous iterate, then test \(\|v^{(k)}-v^{(k-1)}\|_\infty\) against the stopping tolerance.</p>
+<h2>Convergence</h2>
+<p>Even if two value estimates select different actions, the difference between the minima is bounded by the largest difference for any one action. The immediate costs cancel in that comparison. Discounting then multiplies the bound by \(\lambda\).</p>
+<div class="equation" tabindex="0">\[
+\begin{aligned}
+&amp;|(\mathcal{T}v_{k})(\vec{x}) - (\mathcal{T}v_{k+1})(\vec{x})| \\
+&amp;\leq \max_{\vec{x} \in \vec{X}} \left|\begin{aligned}
+&amp;\min_{\vec{u} \in \vec{U}}\left[\ell(\vec{x}, \vec{u}) + \lambda v_{k+1}(\text{next}(\vec{x}, \vec{u}))\right] \\
+&amp;{}- \min_{\vec{u} \in \vec{U}} \left[\ell(\vec{x}, \vec{u}) + \lambda v_{k}(\text{next}(\vec{x}, \vec{u}))\right]
+\end{aligned}\right| \\
+&amp;\leq \lambda \max_{\vec{x} \in \vec{X}} \max_{\vec{u} \in \vec{U}} \left| v_{k+1}(\text{next}(\vec{x}, \vec{u})) - v_{k}(\text{next}(\vec{x}, \vec{u})) \right| \\
+&amp;\leq \lambda \| v_{k+1} - v_{k} \|_{\infty}.
+\end{aligned}
+\]</div>
+<p>The operator is a contraction in the supremum norm. Its unique fixed point is the optimal value function, and iterating from any bounded initial estimate converges to it. The practical difficulty is the number of states. At fixed resolution, a grid can grow exponentially with dimension.</p>
+<aside class="reading"><h2>References</h2><ul><li><a href="https://liberzon.csl.illinois.edu/teaching/cvoc/">Daniel Liberzon, Calculus of Variations and Optimal Control Theory</a></li></ul></aside>
+<nav class="parts" aria-label="Series navigation"><a href="./">Series contents</a><a rel="next" href="hjb-lqr.html">HJB &amp; LQR →</a></nav></article>
+  </main>
+  <footer class="folio"><a href="/">Daniel Layeghi</a><span data-theme-control></span></footer>
+</body>
+</html>
