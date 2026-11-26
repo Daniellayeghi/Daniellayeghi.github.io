@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="The matching condition, desirability and a forward path integral for value.">
+  <title>Feynman–Kac · Tour of Optimal Control · Daniel Layeghi</title>
+  <link rel="stylesheet" href="/css/site-common.css">
+
+  <link rel="stylesheet" href="/css/notebook.css">
+  <script src="/js/theme-toggle.js"></script>
+  <script defer src="/js/tour-math.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+</head>
+<body class="notebook">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead">
+    <a class="name" href="/">Daniel Layeghi</a>
+    <nav aria-label="Primary"><a href="/blog/">Writing</a> <a href="/papers/">Papers</a> <a href="/projects/">Projects</a></nav>
+  </header>
+  <main id="main"><article class="tour-post"><header class="title"><p class="meta"><a href="./">Tour of Optimal Control</a> · Part 5 of 6</p><h1>Feynman–Kac</h1></header>
+<h2>Problem statement</h2>
+<p>We know the terminal cost and want the value at the current state. The stochastic HJB works backwards from the terminal condition. Our simulator runs forwards from the state we give it. Can we use these forward paths to compute the current value?</p>
+<p><strong>Aim.</strong> Find the condition under which the stochastic HJB becomes linear and derive the forward sampling formula for desirability.</p>
+<h2>The desirability transform</h2>
+<p>Take the control-affine dynamics and quadratic control cost from Part 4. Substituting the optimal feedback into HJB leaves a term quadratic in the value gradient.</p>
+<div class="equation" tabindex="0">\[
+\begin{aligned}
+-\frac{\partial v(\vec x_t, t)}{\partial t} &amp;= \ell_{\text{state}}(\vec x_t)+ \nabla_{\vec{x}_t} v(\vec x_t, t)\cdot \vec f(\vec x_t) + \frac{1}{2} \mathrm{trace}\left(\nabla^2_{\vec{x}_t \vec{x}_t} v(\vec x_t, t)\vec \Sigma(\vec x_t)\right) \\ &amp;- \frac{1}{2} \left(\nabla_{\vec{x}_t} v(\vec x_t, t)\right)^\top \vec g(\vec x_t) \vec R^{-1}\vec g(\vec x_t)^\top \nabla_{{\vec x}_t} v(\vec x_t, t)
+\end{aligned}
+\]</div>
+<p>For \(\lambda&gt;0\), apply Fleming’s logarithmic transformation.</p>
+<div class="equation" tabindex="0">\[
+\psi(\vec x_t, t) = \exp(-\frac{1}{\lambda} v(\vec x_t, t))
+\]</div>
+<p>The Hessian of \(v=-\lambda\log\psi\) now contributes a second term quadratic in the desirability gradient.</p>
+<div class="equation" tabindex="0">\[
+\begin{aligned}
+\nabla_{\vec x_t}v(\vec x_t, t) &amp;= -\lambda \frac{\nabla_{\vec x_t}\psi(\vec x_t, t)}{\psi(\vec x_t , t)}, \quad \frac{\partial v(\vec x_t, t)}{\partial t} = \frac{-\lambda\partial \psi(\vec x_t, t)}{\psi(\vec x_t, t)\partial t} \\ \nabla^2_{\vec x_t\vec x_t}v(\vec x_t, t) &amp;= -\lambda \frac{\nabla^2_{\vec x_t\vec x_t}\psi(\vec x_t, t)}{\psi(\vec x_t , t)} + \lambda \frac{\nabla_{\vec x_t}\psi(\vec x_t, t)\left(\nabla_{\vec x_t}\psi(\vec x_t, t)\right)^\top}{\psi(\vec x_t , t)^2}
+\end{aligned}
+\]</div>
+<h2>The matching condition</h2>
+<p>Suppose \(\lambda\vec g(\vec x_t)\vec R^{-1}\vec g(\vec x_t)^\top=\vec B(\vec x_t)\vec B(\vec x_t)^\top=\vec\Sigma(\vec x_t)\). The control and noise act in the same subspace and their scales match. The two quadratic terms then cancel.</p>
+<details><summary>The cancellation</summary>
+<div class="equation" tabindex="0">\[
+\begin{aligned}
+\frac{\lambda\partial \psi(\vec x_t, t)}{\psi(\vec x_t, t)\partial t} = \ell_{\text{state}}(\vec x_t) - \frac{\lambda}{\psi(\vec x_t, t)} \bigg(&amp;\nabla_{\vec{x}_t} \psi(\vec x_t, t)\cdot \vec f(\vec x_t) + \frac{1}{2} \mathrm{trace}\left(\nabla^2_{\vec{x}_t \vec{x}_t} \psi(\vec x_t, t) \vec \Sigma(\vec x_t)\right) \\ &amp;- \frac{1}{2\psi(\vec x_t, t)} \left(\nabla_{\vec{x}_t} \psi(\vec x_t, t)\right)^\top \vec \Sigma(\vec x_t)\nabla_{{\vec x}_t} \psi(\vec x_t, t)\\
+&amp;+ \frac{1}{2\psi(\vec x_t, t)} \left(\nabla_{\vec{x}_t} \psi(\vec x_t, t)\right)^\top \vec \Sigma(\vec x_t) \nabla_{{\vec x}_t} \psi(\vec x_t, t)\bigg)
+\end{aligned}
+\]</div>
+</details>
+<div class="equation" tabindex="0">\[
+\begin{aligned}
+-\frac{\partial \psi(\vec x_t, t)}{\partial t} = -\frac{\ell_\text{state}(\vec x_t)}{\lambda}\psi(\vec x_t, t) + \nabla_{\vec{x}_t} \psi(\vec x_t, t)\cdot \vec f(\vec x_t) + \frac{1}{2} \mathrm{trace}\left(\nabla^2_{\vec{x}_t \vec{x}_t} \psi(\vec x_t, t) \vec \Sigma(\vec x_t)\right)
+\end{aligned}
+\]</div>
+<p>The remaining PDE is linear in \(\psi\). The feedback is</p>
+<div class="equation" tabindex="0">\[
+\vec u^*(\vec x_t, t) = \lambda \vec R^{-1}\vec g(\vec x_t)^\top\frac{\nabla_{\vec x_t}\psi(\vec x_t, t)}{\psi(\vec x_t , t)}
+\]</div>
+<h2>Sampling paths forwards</h2>
+<p>Write \(\phi(\vec x_T)\) for the terminal cost, so \(\psi(\vec x_T,T)=\exp(-\phi(\vec x_T)/\lambda)\). The drift and diffusion in the linear PDE are those of the passive process \(\mathbb P\). Conditional on the current state, Feynman–Kac gives</p>
+<div class="equation" tabindex="0">\[
+\psi(\vec x_t, t) = \mathbb{E}_{\mathbb P}\left[\exp\left(-\frac{1}{\lambda}\int^T_{t}\ell_{\text{state}}(\vec x_s, s)\,ds\right) \psi(\vec x_T, T)\right]
+\]</div>
+<p>Start independent passive paths at the same \(\vec x_t\). Along each path, integrate the state cost, exponentiate its negative scaled by \(1/\lambda\), and multiply by the terminal desirability. Average these products to estimate \(\psi(\vec x_t,t)\). The terminal cost enters every sample.</p>
+<h2>Recovering the PDE</h2>
+<p>Over one short step, a bounded continuous running cost and bounded terminal desirability give the expansion below, under the usual regularity for the diffusion.</p>
+<div class="equation" tabindex="0">\[
+\psi(\vec x_t, t) = \exp\left(-\frac{1}{\lambda}\ell_{\text{state}}(\vec x_t, t)\Delta t\right)\mathbb{E}_{\mathbb P}\left[\psi(\vec x_{t+\Delta t}, t+\Delta t)\right]+o(\Delta t)
+\]</div>
+<p>After rearrangement, the left difference quotient tends to the state cost times desirability divided by \(\lambda\). On the right we obtain the time derivative and the generator of the passive diffusion.</p>
+<details><summary>Taking the short-time limit</summary>
+<div class="equation" tabindex="0">\[
+\frac{\exp\left(\frac{1}{\lambda}\ell_{\text{state}}(\vec x_t, t)\Delta t\right) - 1}{\Delta t}\psi(\vec x_t, t) = \frac{\mathbb{E}_{\mathbb P}\left[\psi(\vec x_{t+\Delta t}, t+\Delta t) - \psi(\vec x_t, t)\right]}{\Delta t}+o(1)
+\]</div>
+<div class="equation" tabindex="0">\[
+\begin{aligned}
+ &amp;\frac{\exp\left(\frac{1}{\lambda}\ell_{\text{state}}(\vec x_t, t)\Delta t\right) - 1}{\Delta t} =\frac{\left[1 + \frac{1}{\lambda}\ell_{\text{state}}(\vec{x}_t, t)\Delta t + \frac{(\frac{1}{\lambda}\ell_{\text{state}}(\vec{x}_t, t)\Delta t)^2}{2!} + \cdots\right] - 1}{\Delta t}\\
+ &amp;\lim_{\Delta t \to 0} \frac{\exp\left(\frac{1}{\lambda}\ell_{\text{state}}(\vec{x}_t, t)\Delta t\right) - 1}{\Delta t} = \frac{1}{\lambda}\ell_{\text{state}}(\vec{x}_t, t)
+\end{aligned}
+\]</div>
+</details>
+<div class="equation" tabindex="0">\[
+\frac{\ell_\text{state}(\vec x_t)}{\lambda}\psi(\vec x_t, t) = \frac{\partial \psi(\vec x_t, t)}{\partial t} + \nabla_{\vec{x}_t} \psi(\vec x_t, t)\cdot \vec f(\vec x_t) + \frac{1}{2} \mathrm{trace}\left(\nabla^2_{\vec{x}_t \vec{x}_t} \psi(\vec x_t, t) \vec \Sigma(\vec x_t)\right)
+\]</div>
+<details><summary>Connection to discrete KL control</summary>
+<p>For the discrete Euler model, let \(q\) be a proposal with positive density on the support of \(p\). In the discrete desirability recursion, multiplying by \(p/q\) lets us sample under \(q\). Applying Jensen’s inequality after the log transformation bounds the value by the Bellman objective with KL control cost scaled by \(\lambda\).</p>
+<div class="equation" tabindex="0">\[
+\psi(\vec x_t, t) = \exp\left(-\frac{1}{\lambda}\ell_{\text{state}}(\vec x_t, t)\Delta t\right)\mathbb{E}_{\vec x_{t+\Delta t}\sim q(\cdot |\vec x_t, \vec u_t)}\left[\psi(\vec x_{t+\Delta t}, t+\Delta t)\frac{p(\vec x_{t+\Delta t}|\vec x_t)}{q(\vec x_{t+\Delta t}|\vec x_t, \vec u_t)}\right]
+\]</div>
+<div class="equation" tabindex="0">\[
+\begin{aligned}
+v(\vec x_t, t) &amp;\leq
+\ell_{\text{state}}(\vec x_t, t)\Delta t + \lambda\infdiv{\mathbf{q}(\vec{x}_{t+\Delta t}|\vec{x}_t, \vec{u}_t)}{\mathbf{p}(\mathbf{x}_{t+\Delta t}|\mathbf{x}_t)}\\ &amp;+ \mathbb{E}_{\vec x_{t+\Delta t}\sim q(\cdot |\vec x_t, \vec u_t)}\left[v(\vec x_{t+\Delta t}, t+\Delta t)\right]
+\end{aligned}
+\]</div>
+<p>Equality holds for the passive transition tilted by the next-state desirability. At finite step size that optimal transition need not be Gaussian.</p>
+</details>
+<p>We can now estimate desirability from a state. To choose a control we also need to know which first steps led to the high-weight paths.</p>
+<aside class="reading"><h2>References</h2><ul><li><a href="https://doi.org/10.1103/PhysRevLett.95.200201">H. J. Kappen, Linear Theory for Control of Nonlinear Stochastic Systems</a></li></ul></aside>
+<nav class="parts" aria-label="Series navigation"><a rel="prev" href="stochastic-hjb.html">← Stochastic HJB</a><a rel="next" href="pi.html">PI →</a></nav></article>
+  </main>
+  <footer class="folio"><a href="/">Daniel Layeghi</a><span data-theme-control></span></footer>
+</body>
+</html>

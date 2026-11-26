@@ -76,7 +76,7 @@
       writeWindowNameTheme(nextTheme);
       applyTheme(nextTheme);
     });
-    document.body.appendChild(toggleButton);
+    (document.querySelector('[data-theme-control]') || document.body).appendChild(toggleButton);
     applyTheme(currentTheme());
   }
 

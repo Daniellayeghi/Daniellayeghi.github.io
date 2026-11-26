@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="KL control on a finite state space and the Bellman equation for a diffusion.">
+  <title>Stochastic HJB · Tour of Optimal Control · Daniel Layeghi</title>
+  <link rel="stylesheet" href="/css/site-common.css">
+
+  <link rel="stylesheet" href="/css/notebook.css">
+  <script src="/js/theme-toggle.js"></script>
+  <script defer src="/js/tour-math.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+</head>
+<body class="notebook">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead">
+    <a class="name" href="/">Daniel Layeghi</a>
+    <nav aria-label="Primary"><a href="/blog/">Writing</a> <a href="/papers/">Papers</a> <a href="/projects/">Projects</a></nav>
+  </header>
+  <main id="main"><article class="tour-post"><header class="title"><p class="meta"><a href="./">Tour of Optimal Control</a> · Part 4 of 6</p><h1>Stochastic HJB</h1></header>
+<h2>Problem statement</h2>
+<p>A control now changes the distribution of the next state. Even for a fixed action, the curvature of the value function can change the expected cost of that step.</p>
+<p><strong>Aim.</strong> Derive the optimal transition for KL control on a finite state space, then derive HJB for a controlled Brownian diffusion.</p>
+<h2>KL control</h2>
+<p>Let \(p\) be the passive transition and \(q\) the controlled transition. Assume that we may choose any distribution on the same support as \(p\), and that the undiscounted terminal-state problem has finite optimal cost. We pay a state cost plus the Kullback–Leibler divergence from \(q\) to \(p\).</p>
+<div class="equation" tabindex="0">\[
+v(\vec x_n) = \min_{{\vec u}_n}\left[\ell(\vec x_n) + \infdiv{\mathbf{q}(\vec{x}_{n+1}|\vec{x}_n, \vec{u}_n)}{\mathbf{p}(\mathbf{x}_{n+1}|\mathbf{x}_n)} + \E_{\vec x_{n+1} \sim q(\cdot | \vec x_n, \vec u_n)}\left[v(\vec x_{n+1})\right]\right]
+\]</div>
+<p>Define desirability and its normalising factor under the passive transition.</p>
+<div class="equation" tabindex="0">\[
+\psi(\vec{x}_n) = \exp(-v(\vec{x}_n))
+\]</div>
+<div class="equation" tabindex="0">\[
+\eta[\psi](\vec{x}_n)= \sum_{\vec{x}_{n+1}} p(\vec{x}_{n+1} | \vec{x}_n) \psi(\vec{x}_{n+1}) = \mathbb{E}_{\vec{x}_{n+1} \sim p(\cdot | \vec{x}_n)} [\psi(\vec{x}_{n+1})]
+\]</div>
+<p>Inside the Bellman expectation the next-state value combines with the log density ratio. Normalising \(p\psi\) leaves a KL divergence to the normalised transition.</p>
+<div class="equation" tabindex="0">\[
+v(\vec{x}_n) = \min_{\vec{u}_n} \left[ \ell(\vec{x}_n) - \log \eta[\psi](\vec{x}_n) + \infdiv{q(\cdot | \vec{x}_n, \vec{u}_n)}{\frac{p(\cdot | \vec{x}_n) \psi(\cdot)}{\eta[\psi](\vec{x}_n)}}\right]
+\]</div>
+<details><summary>Combining the logarithms</summary>
+<div class="equation" tabindex="0">\[
+v(\vec x_n) = \min_{{\vec u}_n}\left[\ell(\vec{x}_n) + \mathbb{E}_{\vec{x}_{n+1} \sim q(\cdot | \vec{x}_n, \vec{u}_n)} \left[ \log \left(\frac{q(\vec{x}_{n+1} | \vec{x}_n, \vec{u}_n)}{p(\vec{x}_{n+1} | \vec{x}_n)}\right) + v(\vec{x}_{n+1})\ \right]\right]
+\]</div>
+<div class="equation" tabindex="0">\[
+v(\vec x_n) = \min_{{\vec u}_n}\left[\ell(\vec{x}_n) + \mathbb{E}_{\vec{x}_{n+1} \sim q(\cdot | \vec{x}_n, \vec{u}_n)} \left[ \log \left(\frac{q(\vec{x}_{n+1} | \vec{x}_n, \vec{u}_n)}{p(\vec{x}_{n+1} | \vec{x}_n) \exp(-v(\vec{x}_{n+1}))} \right)\right]\right]
+\]</div>
+<div class="equation" tabindex="0">\[
+\mathbb{E}_{\vec{x}_{n+1} \sim q(\cdot | \vec{x}_n, \vec{u}_n)} \left[ \log\left(\frac{q(\vec{x}_{n+1} | \vec{x}_n, \vec{u}_n)}{p(\vec{x}_{n+1} | \vec{x}_n) \psi(\vec{x}_{n+1}) \eta[\psi](\vec{x}_n) / \eta[\psi](\vec{x}_n)} \right)\right]
+\]</div>
+</details>
+<p>The divergence reaches zero when the distributions agree. This gives the optimal controlled transition.</p>
+<div class="equation" tabindex="0">\[
+q^*(\vec x_{n+1} | \vec{x}_n, \vec{u}^*_n) = \frac{p(\vec x_{n+1}| \vec{x}_n) \psi(\vec x_{n+1})}{\eta[\psi](\vec{x}_{n})}
+\]</div>
+<h2>Brownian dynamics</h2>
+<p>In continuous time let \(\vec w_t\) be standard Brownian motion. The covariance per unit time is \(\vec\Sigma(\vec x_t)=\vec B(\vec x_t)\vec B(\vec x_t)^\top\).</p>
+<div class="equation" tabindex="0">\[
+{d}\vec{x}_t = \vec{f}\left(\vec{x}_t, \vec u_t\right){d}t + \vec{B}\left(\vec{x}_t\right) {d}\vec{w}_t
+\]</div>
+<p>The Brownian increment over \(\Delta t\) has covariance \(\vec I\Delta t\). Its mean vanishes, but its quadratic term contributes at first order in time. For a value function once continuously differentiable in time and twice in the state, Itô’s formula gives the expected differential under the controlled process.</p>
+<div class="equation" tabindex="0">\[
+\begin{aligned}
+    \mathbb E_\mathcal Q [dv(\vec x_{t}, t)]= \frac{\partial v(\vec x_t, t)}{\partial t} dt + \nabla_{\vec{x}_t} v(\vec x_t, t)\cdot \vec f(\vec x_t, \vec u_t) dt + \frac{1}{2} \mathrm{trace}\left( \nabla^2_{\vec{x}_t \vec{x}_t} v(\vec x_t, t)\vec \Sigma(\vec x_t)\right)dt
+\end{aligned}
+\]</div>
+<details><summary>The second-order term</summary>
+<div class="equation" tabindex="0">\[
+\begin{aligned}
+v(\vec{x}_t+d\vec x_t, t + dt) &amp;= v(\vec{x}_t, t) + \frac{\partial v(\vec{x}_t, t)}{\partial t} dt+ \nabla_{\vec{x}_t} v(\vec{x}_t, t)\cdot d\vec x_t\\ &amp;+ \frac{1}{2} {d\vec x_t}^\top \nabla^2_{\vec{x}_t\vec{x}_t} v(\vec{x}_t, t) d \vec x_t + \ldots
+\end{aligned}
+\]</div>
+<div class="equation" tabindex="0">\[
+\begin{aligned}
+\Delta v = v(\vec{x}_{t+\Delta t}, t + \Delta t) - v(\vec{x}_t, t) &amp;\approx \frac{\partial v(\vec{x}_t, t)}{\partial t} \Delta t + \nabla_{\vec{x}_t} v(\vec{x}_t, t) \cdot \Delta \vec x_t\\
+&amp;+ \frac{1}{2}{\Delta\vec x_t}^\top \nabla^2_{\vec{x}_t\vec{x}_t} v(\vec{x}_t, t) \Delta \vec x_t
+\end{aligned}
+\]</div>
+<div class="equation" tabindex="0">\[
+dv(\vec x_t, t) = \frac{\partial v(\vec x_t, t)}{\partial t}dt + \nabla_{\vec{x}_t} v(\vec x_t, t)\cdot {d\vec x_t}
+\]</div>
+<div class="equation" tabindex="0">\[
+dv(\vec x_t, t) = \frac{\partial v(\vec x_t, t)}{\partial t} dt + \nabla_{\vec{x}_t} v(\vec x_t, t)\cdot d\vec x_t+ \frac{1}{2} {d\vec x_t}^\top \nabla^2_{\vec{x}_t \vec{x}_t} v(\vec x_t, t)\, d\vec x_t
+\]</div>
+<div class="equation" tabindex="0">\[
+\begin{aligned}
+    \mathbb E_\mathcal Q [v(\vec x_{t+\Delta t}, t + \Delta t)] - v(\vec x_{t}, t) &amp;= \frac{\partial v(\vec x_t, t)}{\partial t} \Delta t + \nabla_{\vec{x}_t} v(\vec x_t, t)\cdot \vec f(\vec x_t, \vec u_t) \Delta t \\&amp;+ \frac{1}{2} \mathrm{trace}\left(\nabla^2_{\vec{x}_t \vec{x}_t} v(\vec x_t, t)\vec \Sigma(\vec x_t)\right)\Delta t + o(\Delta t)
+\end{aligned}
+\]</div>
+</details>
+<h2>The stochastic Bellman equation</h2>
+<p>Write the one-step Bellman relation, divide by \(\Delta t\), and take the limit.</p>
+<div class="equation" tabindex="0">\[
+\min_{\vec u_t} \left[\mathbb E_\mathcal Q [v(\vec x_{t+\Delta t}, t + \Delta t) - v(\vec x_{t}, t)] + \Delta t\ell(\vec x_t, \vec u_t)\right] = o(\Delta t)
+\]</div>
+<div class="equation" tabindex="0">\[
+-\frac{\partial v(\vec x_t, t)}{\partial t}  = \min_{\vec u_t}\left[\ell(\vec x_t, \vec u_t) + \nabla_{\vec{x}_t} v(\vec x_t, t)\cdot \vec f(\vec x_t, \vec u_t) + \frac{1}{2} \mathrm{trace}\left(\nabla^2_{\vec{x}_t \vec{x}_t} v(\vec x_t, t)\vec \Sigma(\vec x_t)\right)\right]
+\]</div>
+<p>The trace term couples the noise covariance to the Hessian of the value function. With control-affine drift \(\vec f(\vec x_t)+\vec g(\vec x_t)\vec u_t\), unconstrained controls and quadratic control cost \(\tfrac12\vec u_t^\top\vec R\vec u_t\) for positive definite \(\vec R\), minimisation gives</p>
+<div class="equation" tabindex="0">\[
+\vec u^*(\vec x_t, t) = -\vec R^{-1}\vec g(\vec x_t)^\top\nabla_{{\vec x}_t} v(\vec x_t, t)
+\]</div>
+<details><summary>General differentiable control cost</summary>
+<p>For a separable running cost and differentiable strictly convex control cost, stationarity at an interior minimiser gives the following relation on the range of the control-cost gradient.</p>
+<div class="equation" tabindex="0">\[
+\vec u^*(\vec x_t, t) = (\nabla_{\vec u}\ell_{\text{ctrl}})^{-1}\left(-\left(\nabla_{{\vec u}_t}\vec f(\vec x_t,\vec u_t^*)\right)^\top\nabla_{{\vec x}_t} v(\vec x_t, t)\right)
+\]</div>
+</details>
+<p>The feedback has the same form as in the deterministic setting. Its actions can differ because the noise changes the value gradient. Under a particular relation between the control cost and diffusion, we can calculate that value through a linear equation.</p>
+<aside class="reading"><h2>References</h2><ul><li><a href="https://papers.nips.cc/paper/3002-linearly-solvable-markov-decision-problems">Emanuel Todorov, Linearly-solvable Markov decision problems</a></li></ul></aside>
+<nav class="parts" aria-label="Series navigation"><a rel="prev" href="pmp-ddp.html">← PMP &amp; DDP</a><a rel="next" href="feynman-kac.html">Feynman–Kac →</a></nav></article>
+  </main>
+  <footer class="folio"><a href="/">Daniel Layeghi</a><span data-theme-control></span></footer>
+</body>
+</html>

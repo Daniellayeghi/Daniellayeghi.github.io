@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Importance sampling and the control update from weighted trajectories.">
+  <title>PI · Tour of Optimal Control · Daniel Layeghi</title>
+  <link rel="stylesheet" href="/css/site-common.css">
+
+  <link rel="stylesheet" href="/css/notebook.css">
+  <script src="/js/theme-toggle.js"></script>
+  <script defer src="/js/tour-math.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+</head>
+<body class="notebook">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead">
+    <a class="name" href="/">Daniel Layeghi</a>
+    <nav aria-label="Primary"><a href="/blog/">Writing</a> <a href="/papers/">Papers</a> <a href="/projects/">Projects</a></nav>
+  </header>
+  <main id="main"><article class="tour-post"><header class="title"><p class="meta"><a href="./">Tour of Optimal Control</a> · Part 6 of 6</p><h1>PI</h1></header>
+<h2>Problem statement</h2>
+<p>We can estimate desirability by simulating trajectories. A controller needs an action now. Which part of each noise realisation should enter the update, and how much weight should it receive?</p>
+<p><strong>Aim.</strong> Derive the path integral control update and compute it from trajectories sampled under a proposed control sequence.</p>
+<h2>The optimal transition</h2>
+<p>Work under the control–noise matching condition from Part 5. For the discrete KL problem, the optimal transition tilts the passive transition \(p\) by the desirability of the resulting state. We suppress the time argument of \(\psi\).</p>
+<div class="equation" tabindex="0">\[
+q^*(\vec x_{t+\Delta t} | \vec{x}_t) = \frac{p(\vec x_{t+\Delta t}| \vec{x}_t) \psi(\vec x_{t+\Delta t})}{\mathbb{E}_{\vec{x}_{t+\Delta t} \sim p(\cdot | \vec{x}_t)} [\psi(\vec{x}_{t+\Delta t})]}
+\]</div>
+<p>We fit a candidate transition \(q\) to \(q^*\) by minimising the divergence in this direction.</p>
+<div class="equation" tabindex="0">\[
+\vec u_t^*=\arg\min_{\vec u_t}\left[\mathbb{E}_{\vec{x}_{t+\Delta t} \sim q^*} \left[ \log \left( \frac{q^*(\vec{x}_{t+\Delta t} \mid \vec{x}_t)}{q(\vec{x}_{t+\Delta t} \mid \vec{x}_t, \vec{u}_t)} \right) \right]\right]
+\]</div>
+<h2>The Gaussian control update</h2>
+<p>The Euler steps under controlled and passive dynamics have the same covariance and different means. Here \(\vec\epsilon\) is a standard normal vector.</p>
+<div class="equation" tabindex="0">\[
+\begin{aligned}
+\vec x_{t+\Delta t} &amp;= \vec x_t + \left( \vec f(\vec{x}_t) + \vec g(\vec{x}_t)\vec{u}_t \right) \Delta t + \mathbf{B}(\vec{x}_t)\vec{\epsilon}\sqrt{\Delta t}\\
+q(\cdot &amp;\mid \vec{x}_t, \vec{u}_t) = \mathcal{N}\left(\vec{x}_t + \left( \vec{f}(\vec{x}_t) + \vec g(\vec{x}_t) \vec{u}_t \right) \Delta t, \vec\Sigma(\vec x_t)\Delta t\right)
+\end{aligned}
+\]</div>
+<div class="equation" tabindex="0">\[
+\begin{aligned}
+\vec x_{t+\Delta t} &amp;= \vec x_t + \left( \vec f(\vec{x}_t) \right) \Delta t + \mathbf{B}(\vec{x}_t)\vec{\epsilon}\sqrt{\Delta t}\\
+p(\cdot &amp;\mid \vec{x}_t) = \mathcal{N}\left(\vec{x}_t + \left( \vec{f}(\vec{x}_t)\right) \Delta t, \vec\Sigma(\vec x_t)\Delta t\right)
+\end{aligned}
+\]</div>
+<p>Write \(\vec g=\vec G\) for the control matrix and assume full column rank. If the covariance is singular, take densities on the common affine support and inverses on the noise subspace. Set \(\vec H(\vec x_t)=(\vec g(\vec x_t)^\top\vec\Sigma(\vec x_t)^{-1}\vec g(\vec x_t))^{-1}\vec g(\vec x_t)^\top\vec\Sigma(\vec x_t)^{-1}\). This maps a state increment per unit time back to control space.</p>
+<div class="equation" tabindex="0">\[
+\vec u^*_t =\vec H(\vec x_t) \mathbb{E}_{\vec{x}_{t+\Delta t} \sim q^*} \left[\frac{\Delta \vec x_t}{\Delta t} - \vec f(\vec x_t)\right]
+\]</div>
+<details><summary>Minimising over the proposed control</summary>
+<p>Insert the passive density into the log ratio and drop the term independent of the candidate control. Differentiating the Gaussian log ratio gives the update, with \(\vec B\epsilon\sqrt{\Delta t}\) denoting the increment relative to passive drift.</p>
+<div class="equation" tabindex="0">\[
+\begin{aligned}
+\arg\min_{\vec u_t}\left[\mathbb{E}_{\vec{x}_{t+\Delta t} \sim q^*} \left[ \log \left( \frac{q^*(\vec{x}_{t+\Delta t} \mid \vec{x}_t) p(\vec{x}_{t+\Delta t} \mid \vec{x}_t)}{q(\vec{x}_{t+\Delta t} \mid \vec{x}_t, \vec{u}_t) p(\vec{x}_{t+\Delta t} \mid \vec{x}_t)} \right) \right]\right]
+\end{aligned}
+\]</div>
+<div class="equation" tabindex="0">\[
+\arg\min_{\vec u_t}\left[\mathbb{E}_{\vec{x}_{t+\Delta t} \sim q^*} \left[ \log \left( \frac{q^*(\vec{x}_{t+\Delta t} \mid \vec{x}_t)}{p(\vec{x}_{t+\Delta t} \mid \vec{x}_t)} \right) - \log \left( \frac{q(\vec{x}_{t+\Delta t} \mid \vec{x}_t, \vec{u}_t)}{p(\vec{x}_{t+\Delta t} \mid \vec{x}_t)} \right) \right]\right]
+\]</div>
+<div class="equation" tabindex="0">\[
+\arg\max_{\vec u_t} \mathbb{E}_{\vec{x}_{t+\Delta t} \sim q^*} \left[ \log \left( \frac{q(\vec{x}_{t+\Delta t} \mid \vec{x}_t, \vec{u}_t)}{p(\vec{x}_{t+\Delta t} \mid \vec{x}_t)} \right) \right]
+\]</div>
+<div class="equation" tabindex="0">\[
+\vec u^*_t = \mathbb{E}_{\vec{x}_{t+\Delta t} \sim q^*} \left[\left(\vec g(\vec x_t)^\top\vec\Sigma(\vec x_t)^{-1}\vec g(\vec x_t)\right)^{-1} \vec g^\top(\vec x_t)\vec\Sigma(\vec x_t)^{-1}\frac{\vec B(\vec x_t)\epsilon}{\sqrt{\Delta t}}\right]
+\]</div>
+</details>
+<h2>Importance sampling</h2>
+<p>We can sample from \(q\) using controls we have already chosen. Each next state then needs the weight \(q^*/q\). Substituting the expression for \(q^*\) gives</p>
+<div class="equation" tabindex="0">\[
+{\vec u^*_t} = \vec H(\vec x_t)\mathbb{E}_{\vec{x}_{t+\Delta t} \sim q} \left[ \frac{p(\vec{x}_{t+\Delta t} \mid \vec{x}_t) \psi(\vec{x}_{t+\Delta t})}{q(\vec{x}_{t+\Delta t} \mid \vec{x}_t, \vec{u}_t) \mathbb{E}_{\vec{x}_{t+\Delta t} \sim p} [\psi(\vec{x}_{t+\Delta t})]} \left(\frac{\Delta \vec x_t}{\Delta t} - \vec f(\vec x_t)\right) \right]
+\]</div>
+<p>Compute the denominator from the same controlled samples by including \(p/q\). Write \(C_t=\log(p/q)\) and \(\vec v_t=\vec x_{t+\Delta t}-\vec x_t-\vec f(\vec x_t)\Delta t\). Expanding the Gaussian exponents gives the ratio below.</p>
+<div class="equation" tabindex="0">\[
+\begin{aligned}
+&amp;\frac{p(\vec{x}_{t+\Delta t} \mid \vec{x}_t)}{q(\vec{x}_{t+\Delta t} \mid \vec{x}_t, \vec{u}_t)} \\
+&amp;= \exp\left( - \vec{v}_{t}^\top \vec{\Sigma}(\vec{x}_t)^{-1} \vec{g}(\vec{x}_t) \vec{u}_t + \frac{\Delta t}{2} (\vec{g}(\vec{x}_t) \vec{u}_t)^\top \vec{\Sigma}(\vec{x}_t)^{-1} (\vec{g}(\vec{x}_t) \vec{u}_t) \right)
+\end{aligned}
+\]</div>
+<details><summary>Computing the likelihood ratio</summary>
+<p>Here \(k\) is the dimension of the noise subspace, \({\vec\mu_p}_t=\vec x_t+\vec f(\vec x_t)\Delta t\) and \({\vec\mu_q}_t=\vec x_t+(\vec f(\vec x_t)+\vec g(\vec x_t)\vec u_t)\Delta t\).</p>
+<div class="equation" tabindex="0">\[
+{\vec u^*_t} = \vec H(\vec x_t)\mathbb{E}_{\vec{x}_{t+\Delta t} \sim q} \left[ \frac{q^*(\vec{x}_{t+\Delta t} \mid \vec{x}_t)}{q(\vec{x}_{t+\Delta t} \mid \vec{x}_t, \vec{u}_t)} \left(\frac{\Delta \vec x_t}{\Delta t} - \vec f(\vec x_t)\right)\right]
+\]</div>
+<div class="equation" tabindex="0">\[
+\begin{aligned}
+p(\vec{x}_{t+\Delta t} \mid \vec{x}_t) &amp;= \frac{1}{\sqrt{(2\pi)^k |\vec{\Sigma}(\vec{x}_t)\Delta t|}} \exp\left( -\frac{1}{2\Delta t} (\vec{x}_{t+\Delta t} - {\vec{\mu}_p}_t)^\top \vec{\Sigma}(\vec{x}_t)^{-1} (\vec{x}_{t+\Delta t} - {\vec{\mu}_p}_t) \right) \\
+q(\vec{x}_{t+\Delta t} \mid \vec{x}_t, \vec{u}_t) &amp;= \frac{1}{\sqrt{(2\pi)^k |\vec{\Sigma}(\vec{x}_t)\Delta t|}} \exp\left( -\frac{1}{2\Delta t} (\vec{x}_{t+\Delta t} - {\vec{\mu}_q}_t)^\top \vec{\Sigma}(\vec{x}_t)^{-1} (\vec{x}_{t+\Delta t} - {\vec{\mu}_q}_t) \right)
+\end{aligned}
+\]</div>
+<div class="equation" tabindex="0">\[
+\vec{x}_{t+\Delta t} = \vec{x}_t + \vec{f}(\vec{x}_t)\Delta t + \vec v_t
+\]</div>
+<div class="equation" tabindex="0">\[
+\begin{aligned}
+\vec{x}_{t+\Delta t} - {\vec{\mu}_p}_t &amp;= \vec v_t\\
+\vec{x}_{t+\Delta t} - {\vec{\mu}_q}_t &amp;= \vec v_t- \vec{g}(\vec{x}_t) \vec{u}_t \Delta t
+\end{aligned}
+\]</div>
+<div class="equation" tabindex="0">\[
+\begin{aligned}
+&amp;\frac{p(\vec{x}_{t+\Delta t} \mid \vec{x}_t)}{q(\vec{x}_{t+\Delta t} \mid \vec{x}_t, \vec{u}_t)}\\
+&amp;= \exp\left( -\frac{1}{2\Delta t} \vec v_t^\top \vec{\Sigma}(\vec{x}_t)^{-1} \vec v_t+ \frac{1}{2\Delta t} (\vec v_t- \vec{g}(\vec{x}_t)\vec{u}_t \Delta t)^\top \vec{\Sigma}(\vec{x}_t)^{-1} (\vec v_t- \vec{g}(\vec{x}_t)\vec{u}_t \Delta t) \right)
+\end{aligned}
+\]</div>
+</details>
+<p>With one step to go, desirability at the next state is determined by the terminal cost \(\phi\). Under the controlled simulation, \(\epsilon\) is the noise drawn for the proposed action. The first term retains that action and the second averages the perturbations with their trajectory weights.</p>
+<div class="equation" tabindex="0">\[
+\begin{aligned}
+\vec u^*_t = \vec H(\vec x_t)\left(\vec g(\vec x_t)\vec u_t + \mathbb{E}_{\vec{x}_{t+\Delta t} \sim q} \left[\frac{\exp\left(C_t -\frac{1}{\lambda}\phi(\vec x_{t+\Delta t}) \right)}{\mathbb{E}_{\vec{x}_{t+\Delta t} \sim q} [\exp\left(C_t -\frac{1}{\lambda}\phi(\vec x_{t+\Delta t}) \right)]}\left(\vec{B}(\vec x_t)\frac{\epsilon}{\sqrt{\Delta t}}\right)\right]\right)
+\end{aligned}
+\]</div>
+<details><summary>Normalising the one-step weights</summary>
+<div class="equation" tabindex="0">\[
+\begin{aligned}
+\vec u^*_t = \vec H(\vec x_t)\mathbb{E}_{\vec{x}_{t+\Delta t} \sim q} \left[\frac{\exp\left(C_t -\frac{1}{\lambda}\phi(\vec x_{t+\Delta t}) \right)}{\mathbb{E}_{\vec{x}_{t+\Delta t} \sim q} [\frac{p(\vec{x}_{t+\Delta t} \mid \vec{x}_t)}{q(\vec{x}_{t+\Delta t} \mid \vec{x}_t, \vec{u}_t)}\psi(\vec{x}_{t+\Delta t})]}\left(\frac{\Delta \vec x_t}{\Delta t} - \vec f(\vec x_t)\right)\right]
+\end{aligned}
+\]</div>
+<div class="equation" tabindex="0">\[
+\begin{aligned}
+\vec u^*_t = \vec H(\vec x_t)\mathbb{E}_{\vec{x}_{t+\Delta t} \sim q} \left[\frac{\exp\left(C_t -\frac{1}{\lambda}\phi(\vec x_{t+\Delta t}) \right)}{\mathbb{E}_{\vec{x}_{t+\Delta t} \sim q} [\exp\left(C_t -\frac{1}{\lambda}\phi(\vec x_{t+\Delta t}) \right)]}\left(\frac{\Delta \vec x_t}{\Delta t} - \vec f(\vec x_t)\right)\right]
+\end{aligned}
+\]</div>
+</details>
+<h2>Discrete PI algorithm</h2>
+<ol>
+<li>Start all \(K\) paths at \(\vec x_0\). Roll each path through \(N\) steps of length \(\Delta t=T/N\) under the current open-loop proposal, drawing independent standard Gaussian perturbations \(\epsilon_n^{(k)}\).</li>
+<li>For each path, add \(C_n^{(k)}-\ell_{\text{state}}(\vec x_n^{(k)})\Delta t/\lambda\) to its log weight at each step. At the end, subtract \(\phi(\vec x_N^{(k)})/\lambda\).</li>
+<li>Normalise across paths with \(\exp(S_{\epsilon^{(k)}})/\sum_{j=1}^K\exp(S_{\epsilon^{(j)}})\). At each step, use those weights to average \(\vec u_n+\vec H(\vec x_n^{(k)})\vec B(\vec x_n^{(k)})\epsilon_n^{(k)}/\sqrt{\Delta t}\). Use the resulting sequence as the next proposal.</li>
+</ol>
+<p>The state and terminal costs only have to be evaluated along the sampled paths. This lets us use nonsmooth costs, though an accurate update may take many samples. When most of the weight falls on a handful of trajectories, those trajectories determine almost the whole update.</p>
+<aside class="reading"><h2>References</h2><ul><li><a href="https://jmlr.org/papers/v11/theodorou10a.html">E. Theodorou, J. Buchli and S. Schaal, A Generalized Path Integral Control Approach to Reinforcement Learning</a></li></ul></aside>
+<nav class="parts" aria-label="Series navigation"><a rel="prev" href="feynman-kac.html">← Feynman–Kac</a><a href="/blog/optimal-control-via-combined-inference-and-numerical-optimization.html">Related post: Sampling and optimisation →</a></nav></article>
+  </main>
+  <footer class="folio"><a href="/">Daniel Layeghi</a><span data-theme-control></span></footer>
+</body>
+</html>

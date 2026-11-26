@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="The continuous Bellman equation and finite-horizon linear quadratic control.">
+  <title>HJB &amp; LQR · Tour of Optimal Control · Daniel Layeghi</title>
+  <link rel="stylesheet" href="/css/site-common.css">
+
+  <link rel="stylesheet" href="/css/notebook.css">
+  <script src="/js/theme-toggle.js"></script>
+  <script defer src="/js/tour-math.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+</head>
+<body class="notebook">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead">
+    <a class="name" href="/">Daniel Layeghi</a>
+    <nav aria-label="Primary"><a href="/blog/">Writing</a> <a href="/papers/">Papers</a> <a href="/projects/">Projects</a></nav>
+  </header>
+  <main id="main"><article class="tour-post"><header class="title"><p class="meta"><a href="./">Tour of Optimal Control</a> · Part 2 of 6</p><h1>HJB &amp; LQR</h1></header>
+<h2>Problem statement</h2>
+<p>For a robot with continuous positions and velocities, the state space is already too large to enumerate. We can still ask what the first short interval contributes to the cost of a trajectory.</p>
+<p><strong>Aim.</strong> Derive the Hamilton–Jacobi–Bellman equation and solve it for a linear system with quadratic costs.</p>
+<h2>The continuous Bellman equation</h2>
+<p>Take a state \(\vec x_t\in\mathbb R^n\), a control \(\vec u_t\in\mathbb R^m\), and deterministic dynamics. Integrating the dynamics gives the state at the end of a short interval.</p>
+<div class="equation" tabindex="0">\[
+\dot{\vec x}_t = \vec f(\vec x_t, \vec u_t).
+\]</div>
+<div class="equation" tabindex="0">\[
+\vec x_{t+\Delta t} = \vec x_t + \int_{t}^{t+\Delta t} \vec f(\vec x_s, \vec u_s)\,ds,
+\]</div>
+<p>The cost on that interval plus the optimal cost from its endpoint gives the value at its start.</p>
+<div class="equation" tabindex="0">\[
+v(\vec{x}_t, t) = \min_{\vec u_{[t,t+\Delta t]}} \left[\int_{t}^{t+\Delta t} \ell(\vec{x}_s, \vec u_s) \, ds + v(\vec{x}_{t + \Delta t}, t + \Delta t) \right].
+\]</div>
+<figure><img loading="lazy" src="figures/dp_cont.png" alt="One interval of a continuous trajectory"><figcaption>The cost over a short interval plus the remaining cost. From <a href="https://liberzon.csl.illinois.edu/teaching/cvoc/">Liberzon, fig. 5.3</a>.</figcaption></figure>
+<p>For continuous costs and dynamics, a control right-continuous at \(t\), and a continuously differentiable value function, expand the running cost and the value at the next state.</p>
+<div class="equation" tabindex="0">\[
+\int_{t}^{t+\Delta t} \ell(\vec{x}_s, \vec u_s) \, ds = \ell(\vec{x}_t, \vec u_t) \Delta t + o(\Delta t).
+\]</div>
+<div class="equation" tabindex="0">\[
+v(\vec{x}_{t + \Delta t}, t + \Delta t) = v(\vec{x}_t, t) + \nabla_{\vec{x}_t} v(\vec{x}_t, t) \cdot \vec{f}(\vec{x}_t, \vec{u}_t) \Delta t + \frac{\partial v(\vec{x}_t, t)}{\partial t} \Delta t + o(\Delta t).
+\]</div>
+<details><summary>Cancelling the common value</summary>
+<div class="equation" tabindex="0">\[
+0 = \min_{\vec u_{[t,t+\Delta t]}} \left[\Delta t\left (\ell(\vec{x}_t, \vec u_t) + \nabla_{\vec{x}_t} v(\vec{x}_t, t) \cdot \vec{f}(\vec{x}_t, \vec{u}_t) + \frac{\partial v(\vec{x}_t, t)}{\partial t}\right) + o(\Delta t) \right].
+\]</div>
+</details>
+<p>After cancelling the common value, divide by \(\Delta t\) and take \(\Delta t\downarrow0\). The remainder vanishes. The expression is nonnegative for every constant control, with equality along a right-continuous optimal control. This gives the HJB equation.</p>
+<div class="equation" tabindex="0">\[
+-\frac{\partial v(\vec{x}_t, t)}{\partial t}= \min_{\vec u_{t}} \left[ \ell(\vec{x}_t, \vec u_t) + \nabla_{\vec{x}_t} v(\vec{x}_t, t) \cdot \vec{f}(\vec{x}_t, \vec{u}_t) \right].
+\]</div>
+<p>The terminal condition is \(v(\vec x,t_1)=\ell_T(\vec x)\). For a separable running cost with differentiable, strictly convex control cost, stationarity at an interior minimiser gives the following relation. The inverse is on the range of the control-cost gradient. For control-affine dynamics the control Jacobian is independent of the control.</p>
+<div class="equation" tabindex="0">\[
+\vec u^*_t(\vec x_t) = (\nabla_{{\vec u}_t} \ell_{\text{ctrl}})^{-1}\!\left(-\big(\nabla_{{\vec u}_t} \vec f(\vec x_t,\vec u_t^*)\big)^\top\nabla_{{\vec x}_t} v(\vec x_t,t)\right),
+\]</div>
+<h2>Linear quadratic regulator</h2>
+<p>For LQR, take linear dynamics, unconstrained controls, symmetric positive semidefinite \(\vec Q,\vec Q_T\) and symmetric positive definite \(\vec R\). We use the following cost convention.</p>
+<div class="equation" tabindex="0">\[
+\begin{aligned}
+    &amp;J(\vec{x}_0) = \min_{\vec{u}_{[0, T]}} \left[ \int_{0}^{T} \left( \vec{x}_t^\top \vec{Q} \vec{x}_t +\frac{1}{2} \vec{u}_t^\top \vec{R} \vec{u}_t \right) \, dt + \vec{x}_T^\top \vec{Q}_T \vec{x}_T \right] \\
+    &amp;\text{subject to} \quad \dot{\vec{x}} = \vec{A} \vec{x}_t + \vec{B} \vec{u}_t
+\end{aligned}
+\]</div>
+<p>The terminal cost is quadratic. Try \(v(\vec x_t,t)=\tfrac12\vec x_t^\top\vec S_t\vec x_t\) with \(\vec S_t\) symmetric. Its gradient is \(\vec S_t\vec x_t\), so minimising the HJB objective gives a linear feedback.</p>
+<div class="equation" tabindex="0">\[
+\vec u^*_t(\vec x_t) =-\vec R^{-1} \vec B^\top \vec S_t \vec x_t
+\]</div>
+<p>Substituting the feedback and equating quadratic forms gives the differential Riccati equation. The factor of two comes from the state cost in the objective above.</p>
+<div class="equation" tabindex="0">\[
+\dot{\vec{S}}_t =  -2\vec{Q} -\vec{A}^\top \vec{S}_t - \vec{S}_t \vec{A} + \vec{S}_t \vec{B} \vec{R}^{-1} \vec{B}^\top \vec{S}_t
+\]</div>
+<p>Integrate backwards from \(\vec S_T=2\vec Q_T\). Then evaluate the feedback at whatever state the system reaches.</p>
+<details><summary>Substitution in the HJB</summary>
+<div class="equation" tabindex="0">\[
+-\frac{\partial v(\vec{x}_t, t)}{\partial t} = \min_{\vec{u}_t} \left[ \vec{x}_t^\top \vec{Q} \vec{x}_t + \frac{1}{2}\vec{u}_t^\top \vec{R} \vec{u}_t + \nabla_{\vec{x}_t} v(\vec{x}_t, t) \cdot \left( \vec{A} \vec{x}_t + \vec{B} \vec{u}_t \right) \right]
+\]</div>
+<div class="equation" tabindex="0">\[
+-\frac{\partial v(\vec{x}_t, t)}{\partial t}= \min_{\vec u_{t}} \left[ \vec{x}_t^\top \vec{Q} \vec{x}_t + \frac{1}{2}\vec{u}_t^\top \vec{R} \vec{u}_t + \vec x_t^\top \vec S_t \left(\vec{A} \vec{x}_t + \vec{B} \vec{u}_t\right) \right]
+\]</div>
+<div class="equation" tabindex="0">\[
+-\vec{x}_t^\top \dot{\vec{S}}_t \vec{x}_t =  \vec{x}_t^\top \left( 2\vec{Q} + \vec{A}^\top \vec{S}_t + \vec{S}_t \vec{A} - \vec{S}_t \vec{B} \vec{R}^{-1} \vec{B}^\top \vec{S}_t \right) \vec{x}_t
+\]</div>
+</details>
+<h2>Discrete time</h2>
+<p>If \(\vec A\) and \(\vec B\) describe the one-step dynamics, the control enters the quadratic value at the next state. The inverse in the discrete feedback contains \(\vec B^\top\vec S_{n+1}\vec B\).</p>
+<div class="equation" tabindex="0">\[
+\begin{aligned}
+v(\vec{x}_n, n) &amp;= \min_{\vec{u}_n \in \mathbb{R}^m} \left[ \vec{x}_n^\top \vec{Q} \vec{x}_n + \frac{1}{2}\vec{u}_n^\top \vec{R} \vec{u}_n + v\left( \vec{A} \vec{x}_n + \vec{B} \vec{u}_n, n+1 \right) \right]\\
+&amp;= \min_{\vec{u}_n \in \mathbb{R}^m} \left[ \vec{x}_n^\top \vec{Q} \vec{x}_n + \frac{1}{2}\vec{u}_n^\top \vec{R} \vec{u}_n + \frac{1}{2}\left( \vec{A} \vec{x}_n + \vec{B} \vec{u}_n \right)^\top \vec{S}_{n+1} \left( \vec{A} \vec{x}_n + \vec{B} \vec{u}_n \right) \right]
+\end{aligned}
+\]</div>
+<div class="equation" tabindex="0">\[
+\vec{u}_n = -\left(\vec{R} + \vec{B}^\top \vec{S}_{n+1} \vec{B}\right)^{-1} \vec{B}^\top \vec{S}_{n+1} \vec{A} \vec{x}_n
+\]</div>
+<details><summary>The Riccati recursion and positive semidefiniteness</summary>
+<div class="equation" tabindex="0">\[
+\begin{aligned}
+2v(\vec{x}_n, n) &amp;= \vec{x}_n^\top \left( 2\vec{Q} + \vec{A}^\top \vec{S}_{n+1} \vec{A} \right) \vec{x}_n + \vec{u}_n^\top \left( \vec{R} + \vec{B}^\top \vec{S}_{n+1} \vec{B} \right) \vec{u}_n + 2 \vec{u}_n^\top \vec{B}^\top \vec{S}_{n+1} \vec{A} \vec{x}_n \\
+&amp;= \vec{x}_n^\top \left( 2\vec{Q} + \vec{A}^\top \vec{S}_{n+1} \vec{A} - \vec{A}^\top \vec{S}_{n+1} \vec{B} \left( \vec{R} + \vec{B}^\top \vec{S}_{n+1} \vec{B} \right)^{-1} \vec{B}^\top \vec{S}_{n+1} \vec{A} \right) \vec{x}_n
+\end{aligned}
+\]</div>
+<div class="equation" tabindex="0">\[
+\vec{S}_n = 2\vec{Q} + \vec{A}^\top \left( \vec{S}_{n+1} - \vec{S}_{n+1} \vec{B} \left( \vec R + \vec{B}^\top \vec{S}_{n+1} \vec{B} \right)^{-1} \vec{B}^\top \vec{S}_{n+1} \right) \vec{A}
+\]</div>
+<p>To check the induction step, assume \(\vec S_{n+1}\) is positive semidefinite. For \(\epsilon&gt;0\) the first block matrix below is positive semidefinite by its quadratic form. Let \(\epsilon\) tend to zero and add \(\vec R\) to its lower-right block to obtain the second.</p>
+<div class="equation" tabindex="0">\[
+\begin{bmatrix}
+\vec{S}_{n+1} + \epsilon \vec I &amp; \vec{S}_{n+1} \vec{B} \\
+\vec{B}^\top \vec{S}_{n+1} &amp; \vec{B}^\top \vec{S}_{n+1} \vec{B}
+\end{bmatrix} \succeq 0
+\]</div>
+<div class="equation" tabindex="0">\[
+\begin{bmatrix}
+\vec{S}_{n+1} &amp; \vec{S}_{n+1} \vec{B} \\
+\vec{B}^\top \vec{S}_{n+1} &amp; \vec{R} + \vec{B}^\top \vec{S}_{n+1} \vec{B}
+\end{bmatrix} \succeq 0
+\]</div>
+<p>The lower-right block is positive definite. Its Schur complement is positive semidefinite, so the expression for \(\vec S_n\) above is positive semidefinite too. The induction starts at \(\vec S_N=2\vec Q_T\).</p>
+</details>
+<p>The discrete algorithm needs two passes. Compute the matrices backwards from the terminal cost, then roll the system forwards with the resulting feedback. The same matrices give the optimal control for every initial state of this linear quadratic problem.</p>
+<aside class="reading"><h2>References</h2><ul><li><a href="https://liberzon.csl.illinois.edu/teaching/cvoc/">Daniel Liberzon, Calculus of Variations and Optimal Control Theory</a></li></ul></aside>
+<nav class="parts" aria-label="Series navigation"><a rel="prev" href="dp.html">← DP</a><a rel="next" href="pmp-ddp.html">PMP &amp; DDP →</a></nav></article>
+  </main>
+  <footer class="folio"><a href="/">Daniel Layeghi</a><span data-theme-control></span></footer>
+</body>
+</html>
