@@ -1,59 +1,48 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
 <head>
-<meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Neural Stochastic Optimal Control</title>
-<meta name="description" content="Thesis segment blog post"/>
-<script src="../js/theme-toggle.js"></script>
-<link rel="stylesheet" href="../css/site-common.css" type="text/css"/>
-<link rel="stylesheet" href="../css/blog-post.css" type="text/css"/>
-<script>
-window.MathJax = {
-  tex: {
-    inlineMath: [['\\(', '\\)']],
-    displayMath: [['\\[', '\\]']],
-    macros: {
-      vec: ['\\mathbf{#1}', 1]
-    }
-  },
-  svg: { fontCache: 'global' }
-};
-</script>
-<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
-</head>
-<body>
-  <main role="main">
-    <div class="container">
-      <p class="back"><a href="/blog/">&larr; Back to blog index</a></p>
-      <header class="page-header">
-        <h1>Neural Stochastic Optimal Control</h1>
-      </header>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Value-function learning for stochastic dynamics and nonsmooth objectives.">
+  <title>Neural Stochastic Optimal Control · Daniel Layeghi</title>
+  <link rel="stylesheet" href="/css/site-common.css">
 
-      <section class="section">
-        
-        <h3>Problem statement</h3>
+  <link rel="stylesheet" href="/css/notebook.css">
+  <script src="/js/theme-toggle.js"></script>
+  <link rel="stylesheet" href="/css/article.css">
+  <script defer src="/js/article-math.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-chtml.js"></script>
+</head>
+<body class="notebook">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead">
+    <a class="name" href="/">Daniel Layeghi</a>
+    <nav aria-label="Primary"><a href="/blog/">Writing</a> <a href="/papers/">Papers</a> <a href="/projects/">Projects</a></nav>
+  </header>
+  <main id="main"><article class="article-page">
+<header class="title"><p class="meta"><a href="/blog/">Writing</a> · Research note</p><h1>Neural Stochastic Optimal Control</h1></header>
+<h2>Problem statement</h2>
         <p>Numerical optimal control solvers efficiently compute locally optimal trajectories given smooth and differentiable objective functions. Conversely, RL approximates general policies while using sampling to relax differentiability requirements on the objective.</p>
         <p><strong>Aim.</strong> Formulate a global method that uses sampling to handle discontinuities inspired by RL while preserving <strong>efficiency</strong> and <strong>generalisation</strong>.</p>
 
-        <h3>Continuous stochastic Bellman equation</h3>
+        <h2>Continuous stochastic Bellman equation</h2>
         <p>In this case, we use the stochastic HJB equation.</p>
-        <div class="equation">
+        <div class="equation" tabindex="0">
           \[
           -\frac{\partial v\left(\vec x_t,t\right)}{\partial t}=\min_{\vec u_t}\left[\ell\left(\vec x_t,\vec u_t\right)+\nabla_{\vec x_t}v\left(\vec x_t,t\right)\vec f\left(\vec x_t,\vec u_t\right)+\frac{1}{2}\operatorname{trace}\left(\nabla^2_{\vec x_t\vec x_t}v\left(\vec x_t,t\right)\vec\Sigma\left(\vec x_t\right)\right)\right]
           \]
         </div>
         <p><strong>Optimal controls.</strong> Assuming affine control \(d\vec x_t=\left(\vec h\left(\vec x_t\right)+\vec g\left(\vec x_t\right)\vec u_t\right)\,dt+\vec B\left(\vec x_t\right)\,d\vec w_t\) and quadratic control cost, we can analytically solve for \(\vec u_t\):</p>
-        <div class="equation">
+        <div class="equation" tabindex="0">
           \[
           \vec u^*\left(\vec x_t\right)=-\left(\nabla^2_{\vec u_t}\ell_{\text{ctrl}}\left(\vec u_t\right)\right)^{-1}\left(\nabla_{\vec x_t}v\left(\vec x_t,t\right)\nabla_{\vec u_t}\vec f\left(\vec x_t,\vec u_t\right)\right)
           \]
         </div>
         <p>Our optimal control remains the same, and so does our choice of parameterisation: the value function.</p>
 
-        <h3>Learning the value function</h3>
+        <h2>Learning the value function</h2>
         <p>As in the deterministic case, we define a constraint on the expected rate of change of value function.</p>
-        <div class="equation">
+        <div class="equation" tabindex="0">
           \[
           \begin{aligned}
           \mathbb E_{\mathcal Q}\left[\frac{dv\left(\vec x_t,t\right)}{dt}\right]&=-\ell\left(\vec x_t,\vec u_t^*\right)\\
@@ -64,9 +53,9 @@ window.MathJax = {
         </div>
         <p><strong>Intuition.</strong> Under policy \(\vec u_t^*\), the expected change in value equals the negative cost rate in expectation.</p>
 
-        <h3>TD(ish) view</h3>
+        <h2>TD(ish) view</h2>
         <p>Satisfying this constraint over horizon \(N\) can be viewed through an update analogous to TD.</p>
-        <div class="equation">
+        <div class="equation" tabindex="0">
           \[
           \begin{aligned}
           \mathbb E_{\mathcal Q}\left[v\left(\vec x_N,N\right)\right]-\mathbb E_{\mathcal Q}\left[\psi\left(\vec x_N\right)\right]&=0\\
@@ -79,9 +68,9 @@ window.MathJax = {
         </div>
         <p><strong>Note.</strong> We cannot simply sum costs backwards because of the expectation under \(\mathcal Q\).</p>
 
-        <h3>Gradient computation</h3>
+        <h2>Gradient computation</h2>
         <p>Stochastic adjoints are costly here, so we reparameterise the Euler-Maruyama step with Gaussian noise, approximate the expectation by Monte Carlo, and backpropagate through the sampled rollout.</p>
-        <div class="equation">
+        <div class="equation" tabindex="0">
           \[
           \begin{aligned}
           \vec x_{i+1}\left(\theta,\vec \epsilon_i\right)&=\vec x_i+\left(\vec h\left(\vec x_i\right)+\vec g\left(\vec x_i\right)\vec u_i^*\right)\Delta t+\vec B\left(\vec x_i\right)\vec \epsilon_i\sqrt{\Delta t},\qquad \vec \epsilon_i\sim\mathcal N\left(0,\vec I\right)\\
@@ -91,7 +80,7 @@ window.MathJax = {
         </div>
         <p><strong>Intuition.</strong> Noise is sampled, not differentiated; gradients flow through the sampled next state and the Bellman residual.</p>
 
-        <h3>Discrete algorithm</h3>
+        <h2>Discrete algorithm</h2>
         <div class="algo-block">
           <pre><span class="algo-keyword">Initialize:</span> x(0)=x<sub>0</sub>, Δt, N=T/Δt, E<sub>Q</sub>[v(x<sub>N</sub>,N)] = E<sub>Q</sub>[ψ(x<sub>N</sub>)]
 <span class="algo-keyword">For</span> i = 0 ... N−1:
@@ -101,7 +90,7 @@ window.MathJax = {
         </div>
         <p><strong>Intuition.</strong> Roll out trajectories under the current optimal policy, then fit the stochastic Bellman residual.</p>
 
-        <h3>Results</h3>
+        <h2 id="results">Results</h2>
         <div class="media-grid">
           <img src="value%20learning%20content/cartpole_balance_trajectory_cost_ieee_stochastic.png" alt="Stochastic cartpole balance trajectory cost"/>
           <img src="value%20learning%20content/cartpole_swingup_trajectory_cost_ieee_stochastic.png" alt="Stochastic cartpole swingup trajectory cost"/>
@@ -112,7 +101,7 @@ window.MathJax = {
         </div>
         <p>Overview: significantly faster convergence and lower variance across random seeds, outperforming SAC and PPO by at least factors of 18 and 2, respectively.</p>
 
-        <h3>Noise-driven smoothing (Obstacle avoidance with discontinuous objective)</h3>
+        <h2>Noise-driven smoothing (Obstacle avoidance with discontinuous objective)</h2>
         <p>Value learning under stochastic dynamics and discontinuous objectives.</p>
         <div class="media-grid">
           <img src="value%20learning%20content/1stnoise.png" alt="Noise smoothing example 1"/>
@@ -120,12 +109,12 @@ window.MathJax = {
           <img src="value%20learning%20content/4thnoise.png" alt="Noise smoothing example 3"/>
         </div>
         <p>Higher noise regularises the value function through the curvature term \(\operatorname{trace}\left(\nabla^2_{\vec x_t\vec x_t}v\left(\vec x_t,t\right)\vec\Sigma\left(\vec x_t\right)\right)\).</p>
-        <p>As we increase the control noise samples move trajectories farther from obstacles. This is evidence that noise regularises value function curvature, improving robustness.<p>
+        <p>As we increase the control noise samples move trajectories farther from obstacles. This is evidence that noise regularises value function curvature, improving robustness.</p>
 
-        <h3>Conclusion</h3>
+        <h2>Conclusion</h2>
         <div class="conclusion-grid">
           <div class="conclusion-block">
-            <h4>Contribution</h4>
+            <h3>Contribution</h3>
             <ul>
               <li>Global policy.</li>
               <li>Robustness to discontinuities via noise.</li>
@@ -133,15 +122,16 @@ window.MathJax = {
             </ul>
           </div>
           <div class="conclusion-block">
-            <h4>Caveats</h4>
+            <h3>Caveats</h3>
             <ul>
               <li>Requires full dynamics information.</li>
               <li>SDE rollouts are substantially more memory-intensive.</li>
             </ul>
           </div>
         </div>
-      </section>
-    </div>
+<nav class="parts" aria-label="Article navigation"><a href="/blog/">← All writing</a></nav>
+</article>
   </main>
+  <footer class="folio"><a href="/">Daniel Layeghi</a><span data-theme-control></span></footer>
 </body>
 </html>

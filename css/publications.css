@@ -1,0 +1,42 @@
+.home-papers { margin-top: 3rem; }
+.home-papers > h2 { font-size: 2.1rem; }
+.publications { margin: 0; padding: 0; list-style: none; }
+.publications > li {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: 1.25rem;
+  padding: 1.3rem 0 1.45rem;
+  margin: 0;
+  border-bottom: 1px solid var(--rule);
+}
+.publications > li:last-child { border-bottom: 0; }
+.publication-date { color: var(--quiet); font-size: 0.95rem; }
+.publication-date span { display: block; }
+.publication-date span:first-child { color: var(--ink); font-style: italic; font-size: 1.1rem; }
+.publication-body h2, .publication-body h3 {
+  font: inherit;
+  font-size: 1.35rem;
+  font-weight: 500;
+  line-height: 1.23;
+  margin: 0;
+  text-wrap: pretty;
+}
+.publication-body :is(h2, h3) a { text-decoration: none; }
+.publication-body :is(h2, h3) a:hover { text-decoration: underline; }
+.publication-body p { font-size: 1rem; line-height: 1.45; margin: 0.4rem 0 0; color: var(--quiet); }
+.publication-body strong { font-weight: 600; color: var(--ink); }
+.publication-links { margin-top: 0.32rem; font-size: 0.98rem; }
+.publication-links > a, .paper-demo > summary { display: inline-block; padding: 0.2rem 0; margin-right: 1rem; }
+.paper-demo { display: inline; }
+.paper-demo > summary { cursor: pointer; color: var(--accent); text-decoration: underline; text-underline-offset: 0.17em; list-style: none; }
+.paper-demo > summary::-webkit-details-marker { display: none; }
+.paper-demo > summary::before { content: "▸"; display: inline-block; margin-right: 0.32em; }
+.paper-demo[open] > summary::before { transform: rotate(90deg); }
+.paper-demo :is(video, iframe) { display: block; width: 100%; aspect-ratio: 16 / 9; height: auto; border: 0; background: #111; margin-top: 0.5rem; }
+@media (max-width: 600px) {
+  .publications > li { display: block; padding-block: 1.15rem; }
+  .publication-date { display: flex; align-items: baseline; gap: 0.65rem; margin-bottom: 0.35rem; }
+  .publication-date span:first-child { font-size: 1rem; }
+  .publication-body :is(h2, h3) { font-size: 1.22rem; }
+  .publication-links > a, .paper-demo > summary { padding-block: 0.45rem; }
+}

@@ -9,8 +9,9 @@
 
   <link rel="stylesheet" href="/css/notebook.css">
   <script src="/js/theme-toggle.js"></script>
-  <script defer src="/js/tour-math.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+  <link rel="stylesheet" href="/css/article.css">
+  <script defer src="/js/article-math.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-chtml.js"></script>
 </head>
 <body class="notebook">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -18,7 +19,7 @@
     <a class="name" href="/">Daniel Layeghi</a>
     <nav aria-label="Primary"><a href="/blog/">Writing</a> <a href="/papers/">Papers</a> <a href="/projects/">Projects</a></nav>
   </header>
-  <main id="main"><article class="tour-post"><header class="title"><p class="meta"><a href="./">Tour of Optimal Control</a> · Part 1 of 6</p><h1>DP</h1></header>
+  <main id="main"><article class="article-page"><header class="title"><p class="meta"><a href="./">Tour of Optimal Control</a> · Part 1 of 6</p><h1>DP</h1></header>
 <h2>Problem statement</h2>
 <p>We start with a state, a finite set of actions and a terminal cost. How do we find the cheapest sequence of actions from each initial state? Enumerating every sequence works, but it solves the same problem again each time two paths meet.</p>
 <p><strong>Aim.</strong> Derive the Bellman recursion for a finite horizon, then establish when value iteration converges.</p>
