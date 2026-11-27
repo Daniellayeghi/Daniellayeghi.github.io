@@ -29,7 +29,10 @@
   }));
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let paused = reduced.matches, visible = true, frame = 0, last = 0, t = 0;
-  let width, height, inset, span, pointer, wellX = 0.53, wellY = 0.69;
+  // A close-up of the bridge interiors; coordinates refer to the full simulation.
+  const first = 22, lastStep = steps - first, verticalZoom = 1.25;
+  let width, height, columns, pointer, wellX = 0.53, wellY = 0.69;
+  const row = y => Math.round(height * (0.5 + (y - 0.5) * verticalZoom));
 
   function draw(dt) {
     t += dt;
@@ -54,40 +57,45 @@
       for (let j = 0; j <= steps; j++) mean[j] += path.weight * path.y[j];
     }
     const dark = document.documentElement.dataset.theme === 'dark';
-    const ink = dark ? '#b5c4c2' : '#445450';
-    const copper = dark ? '#e2a476' : '#984c29';
+    const ink = dark ? '#d9ddcc' : '#252721';
+    const copper = dark ? '#ff9754' : '#a43c13';
     ctx.clearRect(0, 0, width, height);
-    function trace(values, divisor = 1, samples = false) {
+
+    // Draw sample-and-hold steps, increment marks or individual sample pixels.
+    function stamp(values, divisor, style, offset = 0) {
       ctx.beginPath();
-      for (let j = 0; j <= steps; j += samples ? 2 : 1) {
-        const x = inset + span * grid[j], y = height * values[j] / divisor;
-        if (samples) ctx.moveTo(x - 0.8, y);
-        ctx.lineTo(x, y);
+      let y = row(values[first] / divisor);
+      for (let j = first; j < lastStep; j++) {
+        const x = columns[j], nextX = columns[j + 1], nextY = row(values[j + 1] / divisor);
+        if (style === 'dots') {
+          if ((j + offset) % 3) ctx.rect(x, y, 1, 1);
+        } else {
+          if (style === 'steps') ctx.rect(x, y, nextX - x, 1);
+          ctx.rect(nextX - 1, Math.min(y, nextY), 1, Math.abs(nextY - y) + 1);
+        }
+        y = nextY;
       }
-      ctx.stroke();
+      ctx.fill();
     }
-    ctx.strokeStyle = ink;
-    for (const [i, path] of paths.entries()) {
-      const foreground = i % 9 === 0;
-      ctx.lineWidth = foreground ? 1.15 : 0.85;
-      ctx.globalAlpha = (foreground ? 0.48 : 0.19) + 0.36 * path.weight / peak;
-      trace(path.y, 1, i % 3 !== 0);
-    }
-    const x = inset + span * wellX, y = height * wellY;
-    ctx.strokeStyle = copper;
-    ctx.globalAlpha = pointer ? 0.8 : 0.35;
-    ctx.beginPath();
-    ctx.moveTo(x - 3, y); ctx.lineTo(x + 3, y);
-    ctx.moveTo(x, y - 3); ctx.lineTo(x, y + 3);
-    ctx.stroke();
+    ctx.fillStyle = ink;
+    const marks = ['steps', 'dots', 'increments', 'dots'];
+    paths.forEach((path, i) => {
+      ctx.globalAlpha = (i % 12 === 0 ? 0.56 : 0.13) + 0.34 * path.weight / peak;
+      stamp(path.y, 1, marks[i % marks.length], i);
+    });
+    ctx.fillStyle = copper;
     ctx.globalAlpha = 1;
-    ctx.lineWidth = 1.35;
-    trace(mean, total);
+    stamp(mean, total, 'steps');
+    if (pointer) {
+      const x = Math.round((steps * wellX - first) * width / (lastStep - first)), y = row(wellY);
+      ctx.fillRect(x - 2, y, 5, 1);
+      ctx.fillRect(x, y - 2, 1, 5);
+    }
   }
 
   // Cap the frame rate and suspend the clock whenever the banner is out of view.
   function tick(now) {
-    if (now - last >= 32) {
+    if (now - last >= 64) {
       draw(last ? Math.min((now - last) / 1000, 0.1) : 0);
       last = now;
     }
@@ -101,19 +109,19 @@
     button.setAttribute('aria-label', (paused ? 'Play' : 'Pause') + ' trajectory animation');
   }
   function resize() {
-    width = banner.clientWidth;
-    height = banner.clientHeight;
-    inset = Math.min(24, width * 0.025);
-    span = width - 2 * inset;
-    const scale = Math.min(devicePixelRatio || 1, 2);
-    canvas.width = Math.round(width * scale);
-    canvas.height = Math.round(height * scale);
-    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    // One backing pixel occupies roughly two CSS pixels, including on Retina screens.
+    width = canvas.width = Math.max(1, Math.round(banner.clientWidth / 2));
+    height = canvas.height = Math.max(1, Math.round(banner.clientHeight / 2));
+    columns = grid.map((_, j) => Math.round((j - first) * width / (lastStep - first)));
     draw(0);
   }
   function aim(event) {
     const box = canvas.getBoundingClientRect();
-    pointer = { x: Math.max(0, Math.min(1, (event.clientX - box.left - inset) / span)), y: (event.clientY - box.top) / height };
+    const x = Math.max(0, Math.min(1, (event.clientX - box.left) / box.width));
+    pointer = {
+      x: (first + x * (lastStep - first)) / steps,
+      y: 0.5 + ((event.clientY - box.top) / box.height - 0.5) / verticalZoom
+    };
   }
   canvas.onpointerdown = canvas.onpointermove = aim;
   canvas.onpointerup = event => { if (pointer && event.pointerType === 'touch') pointer.until = performance.now() + 1500; };
