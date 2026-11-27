@@ -7,20 +7,26 @@
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  const steps = 64;
+  const steps = 160;
   const grid = Array.from({ length: steps + 1 }, (_, i) => i / steps);
   let seed = 2607;
   function uniform() {
     seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
     return (seed + 0.5) / 4294967296;
   }
-  // Six sine modes of a Brownian bridge. Both endpoints stay pinned.
+  // Condition a Gaussian random walk on returning to zero at the far edge.
   function bridge() {
-    const modes = Array.from({ length: 6 }, (_, k) =>
-      Math.sqrt(-2 * Math.log(uniform())) * Math.cos(2 * Math.PI * uniform()) / (k + 1));
-    return grid.map(s => 0.22 * modes.reduce((y, a, k) => y + a * Math.sin((k + 1) * Math.PI * s), 0));
+    const walk = [0];
+    const diffusion = 0.53 / Math.sqrt(steps);
+    for (let j = 1; j <= steps; j++) {
+      const noise = Math.sqrt(-2 * Math.log(uniform())) * Math.cos(2 * Math.PI * uniform());
+      walk.push(walk[j - 1] + diffusion * noise);
+    }
+    return walk.map((y, j) => y - grid[j] * walk[steps]);
   }
-  const paths = Array.from({ length: 36 }, () => ({ a: bridge(), b: bridge(), y: [], weight: 0 }));
+  const paths = Array.from({ length: 36 }, () => ({
+    a: bridge(), b: bridge(), rate: 0.24 + 0.27 * uniform(), y: [], weight: 0
+  }));
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let paused = reduced.matches, visible = true, frame = 0, last = 0, t = 0;
   let width, height, inset, span, pointer, wellX = 0.53, wellY = 0.69;
@@ -33,9 +39,9 @@
     wellY += ((pointer?.y ?? 0.5 + 0.28 * Math.sin(t * 0.54 + 1)) - wellY) * follow;
     const focus = grid.map(s => Math.exp(-0.5 * ((s - wellX) / 0.085) ** 2));
     const mean = new Float64Array(grid.length);
-    const a = Math.cos(t * 0.22), b = Math.sin(t * 0.22);
     let total = 0, peak = 0;
     for (const path of paths) {
+      const a = Math.cos(t * path.rate), b = Math.sin(t * path.rate);
       let cost = 0;
       for (let j = 0; j <= steps; j++) {
         const y = path.y[j] = 0.5 + a * path.a[j] + b * path.b[j];
@@ -59,17 +65,11 @@
     ctx.strokeStyle = ink;
     ctx.lineWidth = 0.9;
     for (const path of paths) {
-      ctx.globalAlpha = 0.14 + 0.40 * path.weight / peak;
+      ctx.globalAlpha = 0.16 + 0.49 * path.weight / peak;
       trace(path.y);
     }
     const x = inset + span * wellX, y = height * wellY;
     ctx.strokeStyle = copper;
-    for (const radius of [1, 2]) {
-      ctx.globalAlpha = 0.26 / radius;
-      ctx.beginPath();
-      ctx.ellipse(x, y, radius * span * 0.085, radius * height * 0.13, 0, 0, 2 * Math.PI);
-      ctx.stroke();
-    }
     ctx.globalAlpha = 0.8;
     ctx.beginPath();
     ctx.moveTo(x - 3, y); ctx.lineTo(x + 3, y);
