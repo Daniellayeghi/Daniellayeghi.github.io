@@ -54,39 +54,35 @@
       for (let j = 0; j <= steps; j++) mean[j] += path.weight * path.y[j];
     }
     const dark = document.documentElement.dataset.theme === 'dark';
-    const ink = dark ? '#84b7c4' : '#457484';
-    const copper = dark ? '#f2ad71' : '#a05229';
+    const ink = dark ? '#b5c4c2' : '#445450';
+    const copper = dark ? '#e2a476' : '#984c29';
     ctx.clearRect(0, 0, width, height);
-    function trace(values, divisor = 1) {
+    function trace(values, divisor = 1, samples = false) {
       ctx.beginPath();
-      for (let j = 0; j <= steps; j++) ctx.lineTo(inset + span * grid[j], height * values[j] / divisor);
+      for (let j = 0; j <= steps; j += samples ? 2 : 1) {
+        const x = inset + span * grid[j], y = height * values[j] / divisor;
+        if (samples) ctx.moveTo(x - 0.8, y);
+        ctx.lineTo(x, y);
+      }
       ctx.stroke();
     }
     ctx.strokeStyle = ink;
-    ctx.lineWidth = 0.9;
-    for (const path of paths) {
-      ctx.globalAlpha = 0.16 + 0.49 * path.weight / peak;
-      trace(path.y);
+    for (const [i, path] of paths.entries()) {
+      const foreground = i % 9 === 0;
+      ctx.lineWidth = foreground ? 1.15 : 0.85;
+      ctx.globalAlpha = (foreground ? 0.48 : 0.19) + 0.36 * path.weight / peak;
+      trace(path.y, 1, i % 3 !== 0);
     }
     const x = inset + span * wellX, y = height * wellY;
     ctx.strokeStyle = copper;
-    ctx.globalAlpha = 0.8;
+    ctx.globalAlpha = pointer ? 0.8 : 0.35;
     ctx.beginPath();
     ctx.moveTo(x - 3, y); ctx.lineTo(x + 3, y);
     ctx.moveTo(x, y - 3); ctx.lineTo(x, y + 3);
     ctx.stroke();
     ctx.globalAlpha = 1;
-    ctx.lineWidth = 1.8;
+    ctx.lineWidth = 1.35;
     trace(mean, total);
-    const phase = (0.15 + t / 7) % 1;
-    const j = Math.floor(phase * steps);
-    const beadY = mean[j] + (mean[j + 1] - mean[j]) * (phase * steps - j);
-    ctx.fillStyle = copper;
-    for (const [cx, cy, r] of [[inset, height / 2, 2.3], [inset + span, height / 2, 2.3], [inset + span * phase, height * beadY / total, 3]]) {
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, 2 * Math.PI);
-      ctx.fill();
-    }
   }
 
   // Cap the frame rate and suspend the clock whenever the banner is out of view.
