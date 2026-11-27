@@ -12,75 +12,56 @@
   <script src="/js/theme-toggle.js"></script>
 
 </head>
-<body class="notebook">
+<body class="notebook home">
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="masthead">
     <a class="name" href="/">Daniel Layeghi</a>
     <nav aria-label="Primary"><a href="/blog/">Writing</a> <a href="/papers/">Papers</a> <a href="/projects/">Projects</a></nav>
   </header>
   <main id="main">
-<article class="about"><header class="title"><h1>About me</h1></header>
+<article class="about">
 <img class="portrait" width="150" height="150" src="/resource/pics/profile.jpg" alt="Daniel Layeghi">
-<p>
-          My work has moved between robotics, research in control and learning, and
-          starting a product company. Most recently, I co-founded
-          <a href="https://www.z2-labs.com/">Z2 Labs</a> because I wanted serious
-          engineering and careful product design to sit together. Its first product,
-          <a href="https://app.souida.com/">Souida</a>, is a natural-language
-          book-discovery platform. I developed the high-performance machine-learning,
-          retrieval and production systems behind it. I also worked on distribution and
-          scoped technical projects for consulting clients.
-        </p>
-        <p>
-          Before Z2, I completed a PhD and postdoc at the University of Edinburgh and
-          published in reinforcement learning, optimal control and robot manipulation. I
-          am particularly interested in connecting model-based control with learning,
-          including through differentiable simulation. My PhD thesis was
-          <cite><a href="https://era.ed.ac.uk/items/57d71804-6769-434f-b6b9-11462c45fb08">Optimal
-          Control Theoretic Value Function Learning</a></cite>. I’ve written up the background as a six-part series, <a href="/blog/tour-of-optimal-control/">Tour of Optimal Control</a>.
-        </p>
-        <p>
-          Earlier, I joined <a href="https://www.automata.tech/">Automata</a> as an early
-          engineer (#8 hire) and built its robotics stack from scratch. The software was
-          later used in NHS pathology laboratories; Automata subsequently raised a $50M
-          Series B.
-        </p>
+<header class="title"><h1>About me</h1></header>
+<p>I work on robotics and optimal control. After my PhD and postdoc at Edinburgh, I co-founded <a href="https://www.z2-labs.com/">Z2 Labs</a>, where I built the machine-learning and retrieval systems behind <a href="https://app.souida.com/">Souida</a>.</p>
+<p>I write about the maths in my six-part <a href="/blog/tour-of-optimal-control/">Tour of Optimal Control</a>.</p>
+<details class="about-background">
+  <summary>More about me</summary>
+  <p>I co-founded Z2 because I wanted serious engineering and careful product design to sit together. Souida is a natural-language book-discovery platform. I also built its production systems, worked on distribution and scoped technical projects for consulting clients.</p>
+  <p>At the University of Edinburgh I published in reinforcement learning, optimal control and robot manipulation. I am particularly interested in connecting model-based control with learning, including through differentiable simulation. My PhD thesis was <cite><a href="https://era.ed.ac.uk/items/57d71804-6769-434f-b6b9-11462c45fb08">Optimal Control Theoretic Value Function Learning</a></cite>.</p>
+  <p>Earlier, I joined <a href="https://www.automata.tech/">Automata</a> as an early engineer (#8 hire) and built its robotics stack from scratch. The software was later used in NHS pathology laboratories. Automata subsequently raised a $50M Series B.</p>
+</details>
 <p class="contacts"><a href="/cv.pdf">CV</a> · <a href="https://github.com/Daniellayeghi">GitHub</a> · <a href="https://scholar.google.com/citations?user=iYLENLcAAAAJ&amp;hl=en&amp;oi=ao">Google Scholar</a> · <a href="https://www.linkedin.com/in/daniellayeghi/">LinkedIn</a></p>
 </article>
 <section class="home-papers" id="papers" aria-labelledby="papers-heading">
 <h2 id="papers-heading">Papers</h2>
 <ul class="publications" role="list">
 <li>
-  <div class="publication-date"><span>2026</span><span>In submission</span></div>
-  <div class="publication-body">
-    <h3><a href="https://arxiv.org/abs/2607.24959">Amortising Trajectory Optimisation for Residual MPC via Implicit Contact Differentiation</a></h3>
-    <p><strong>Daniel Layeghi</strong>, Thomas Corbères, Calum Arnott, Aditya Kamireddypalli, Hashim Al-Obaidi, Steve Tonneau, and Michael Mistry.</p>
-    <div class="publication-links"><a href="https://github.com/calumarnott/mujoco/tree/3.9.0-derivatives">Code</a> <details class="paper-demo"><summary>Watch demo</summary><video controls playsinline preload="none" src="/resource/mov/ift.mp4" aria-label="Amortising Trajectory Optimisation for Residual MPC via Implicit Contact Differentiation demo"><a href="/resource/mov/ift.mp4">Open video</a></video></details></div>
-  </div>
+  <img class="paper-figure" src="/resource/pics/papers/residual.jpg" width="324" height="216" alt="A simulated Franka arm reaching for a block" loading="lazy">
+  <p class="paper-citation"><time datetime="2026">2026</time><span>In submission</span></p>
+  <h3><a href="https://arxiv.org/abs/2607.24959">Amortising Trajectory Optimisation for Residual MPC via Implicit Contact Differentiation</a></h3>
+  <p class="paper-authors"><strong>Daniel Layeghi</strong>, Thomas Corbères, Calum Arnott, Aditya Kamireddypalli, Hashim Al-Obaidi, Steve Tonneau, and Michael Mistry.</p>
+  <div class="publication-links"><a href="https://arxiv.org/pdf/2607.24959">PDF</a> <a href="https://github.com/calumarnott/mujoco/tree/3.9.0-derivatives">Code</a> <details class="paper-demo"><summary>Watch demo</summary><video controls playsinline preload="none" src="/resource/mov/ift.mp4" aria-label="Amortising Trajectory Optimisation for Residual MPC via Implicit Contact Differentiation demo"><a href="/resource/mov/ift.mp4">Open video</a></video></details></div>
 </li>
 <li>
-  <div class="publication-date"><span>2025</span><span>CoRL</span></div>
-  <div class="publication-body">
-    <h3><a href="https://arxiv.org/abs/2502.15442">Learning Long-Horizon Robot Manipulation Skills via Privileged Action</a></h3>
-    <p>Xiaofeng Mao, Yucheng Xu, Zhaole Sun, Elle Miller, <strong>Daniel Layeghi</strong>, and Michael Mistry.</p>
-    <div class="publication-links"><details class="paper-demo"><summary>Watch demo</summary><iframe loading="lazy" src="https://www.youtube-nocookie.com/embed/4E74kLgeVas" title="Learning Long-Horizon Robot Manipulation Skills via Privileged Action demo" allow="fullscreen; picture-in-picture" allowfullscreen></iframe></details></div>
-  </div>
+  <img class="paper-figure" src="/resource/pics/papers/privileged.jpg" width="324" height="216" alt="A simulated robot hand reaching for scissors" loading="lazy">
+  <p class="paper-citation"><time datetime="2025">2025</time><span>CoRL</span></p>
+  <h3><a href="https://arxiv.org/abs/2502.15442">Learning Long-Horizon Robot Manipulation Skills via Privileged Action</a></h3>
+  <p class="paper-authors">Xiaofeng Mao, Yucheng Xu, Zhaole Sun, Elle Miller, <strong>Daniel Layeghi</strong>, and Michael Mistry.</p>
+  <div class="publication-links"><a href="https://arxiv.org/pdf/2502.15442">PDF</a> <details class="paper-demo"><summary>Watch demo</summary><iframe loading="lazy" src="https://www.youtube-nocookie.com/embed/4E74kLgeVas" title="Learning Long-Horizon Robot Manipulation Skills via Privileged Action demo" allow="fullscreen; picture-in-picture" allowfullscreen></iframe></details></div>
 </li>
 <li>
-  <div class="publication-date"><span>2023</span><span>arXiv</span></div>
-  <div class="publication-body">
-    <h3><a href="https://arxiv.org/abs/2305.15244">Neural Lyapunov and Optimal Control</a></h3>
-    <p><strong>Daniel Layeghi</strong>, Steve Tonneau, and Michael Mistry.</p>
-    <div class="publication-links"><a href="https://github.com/Daniellayeghi/Neural_Lyapunov_and_Optimal_Control">Code</a> <a href="/blog/neural-lyapunov-and-optimal-control.html">Research note</a> <details class="paper-demo"><summary>Watch demo</summary><iframe loading="lazy" src="https://drive.google.com/file/d/1AxrixDRMb37R8v8HOuIzxDT37smrR2ye/preview" title="Neural Lyapunov and Optimal Control demo" allow="fullscreen" allowfullscreen></iframe><a href="https://drive.google.com/file/d/1AxrixDRMb37R8v8HOuIzxDT37smrR2ye/view">Open video in Google Drive</a></details></div>
-  </div>
+  <img class="paper-figure" src="/resource/pics/papers/lyapunov.jpg" width="324" height="216" alt="Double-integrator trajectories on Lyapunov level sets" loading="lazy">
+  <p class="paper-citation"><time datetime="2023">2023</time><span>arXiv</span></p>
+  <h3><a href="https://arxiv.org/abs/2305.15244">Neural Lyapunov and Optimal Control</a></h3>
+  <p class="paper-authors"><strong>Daniel Layeghi</strong>, Steve Tonneau, and Michael Mistry.</p>
+  <div class="publication-links"><a href="https://arxiv.org/pdf/2305.15244">PDF</a> <a href="https://github.com/Daniellayeghi/Neural_Lyapunov_and_Optimal_Control">Code</a> <a href="/blog/neural-lyapunov-and-optimal-control.html">Research note</a> <details class="paper-demo"><summary>Watch demo</summary><iframe loading="lazy" src="https://drive.google.com/file/d/1AxrixDRMb37R8v8HOuIzxDT37smrR2ye/preview" title="Neural Lyapunov and Optimal Control demo" allow="fullscreen" allowfullscreen></iframe><a href="https://drive.google.com/file/d/1AxrixDRMb37R8v8HOuIzxDT37smrR2ye/view">Open video in Google Drive</a></details></div>
 </li>
 <li>
-  <div class="publication-date"><span>2022</span><span>ICRA</span></div>
-  <div class="publication-body">
-    <h3><a href="https://arxiv.org/abs/2109.11361">Optimal Control via Combined Inference and Numerical Optimization</a></h3>
-    <p><strong>Daniel Layeghi</strong>, Steve Tonneau, and Michael Mistry.</p>
-    <div class="publication-links"><a href="https://github.com/Daniellayeghi/OptimisationBasedControl">Code</a> <a href="/blog/optimal-control-via-combined-inference-and-numerical-optimization.html">Research note</a> <details class="paper-demo"><summary>Watch demo</summary><video controls playsinline preload="none" src="/blog/value%20learning%20content/ICRA.mp4" aria-label="Optimal Control via Combined Inference and Numerical Optimization demo"><a href="/blog/value%20learning%20content/ICRA.mp4">Open video</a></video><a href="https://www.youtube.com/watch?v=rSAJ_Fyu-ko">Watch on YouTube</a></details></div>
-  </div>
+  <img class="paper-figure" src="/resource/pics/papers/inference.jpg" width="324" height="216" alt="Simulated finger-spinner task" loading="lazy">
+  <p class="paper-citation"><time datetime="2022">2022</time><span>ICRA</span></p>
+  <h3><a href="https://arxiv.org/abs/2109.11361">Optimal Control via Combined Inference and Numerical Optimization</a></h3>
+  <p class="paper-authors"><strong>Daniel Layeghi</strong>, Steve Tonneau, and Michael Mistry.</p>
+  <div class="publication-links"><a href="https://arxiv.org/pdf/2109.11361">PDF</a> <a href="https://github.com/Daniellayeghi/OptimisationBasedControl">Code</a> <a href="/blog/optimal-control-via-combined-inference-and-numerical-optimization.html">Research note</a> <details class="paper-demo"><summary>Watch demo</summary><video controls playsinline preload="none" src="/blog/value%20learning%20content/ICRA.mp4" aria-label="Optimal Control via Combined Inference and Numerical Optimization demo"><a href="/blog/value%20learning%20content/ICRA.mp4">Open video</a></video><a href="https://www.youtube.com/watch?v=rSAJ_Fyu-ko">Watch on YouTube</a></details></div>
 </li>
 </ul>
 </section>
