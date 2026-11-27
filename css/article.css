@@ -1,0 +1,42 @@
+.article-page { min-width: 0; }
+.article-page p, .article-page ol, .article-page ul { max-width: 66ch; }
+.article-page :is(ol, ul) { padding-inline-start: 1.45rem; margin-inline: 0; }
+.article-page li { margin-block: 0.35rem; }
+.article-page .equation {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  margin: 1.1rem 0 1.45rem;
+  padding: 0.45rem 2px;
+  font-size: 1.04rem;
+}
+.article-page mjx-container[display="true"] { margin: 0 !important; }
+.article-page .scrollable { border-bottom: 1px dotted var(--rule); scrollbar-width: thin; scrollbar-color: var(--quiet) transparent; }
+.article-page figure { margin: 1.6rem 0; }
+.article-page figure img { display: block; max-width: 100%; max-height: 19rem; margin: auto; background: white; }
+.article-page figcaption { margin-top: 0.55rem; text-align: center; line-height: 1.4; }
+.article-page .paired, .article-page .media-grid, .article-page .conclusion-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem;
+}
+.article-page :is(.single-image, .media-grid) { margin: 1rem 0 2rem; }
+.article-page :is(.single-image, .media-grid) img { display: block; max-width: 100%; height: auto; margin: auto; background: white; }
+.article-page .single-image img { max-height: 22rem; }
+.article-page .result-video { width: 100%; height: auto; display: block; }
+.article-page .algo-block { padding: 0.9rem 1rem; border-left: 2px solid var(--rule); margin: 1rem 0; }
+.article-page pre { margin: 0; font: 0.9rem/1.6 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.article-page .algo-keyword { font-weight: 700; }
+.article-page .conclusion-grid h3 { margin: 0.65rem 0; color: var(--title); }
+.article-page details { border-left: 2px solid var(--rule); padding-left: 0.8rem; margin: 1rem 0; min-width: 0; }
+.article-page summary { cursor: pointer; font-size: 1.02rem; color: var(--accent); }
+.article-page details[open] summary { margin-bottom: 0.8rem; }
+.article-page .reading { margin: 2rem 0; font-size: 1rem; color: var(--quiet); }
+.article-page .reading h2 { font-size: 1.2rem; }
+.article-page .parts {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+  gap: 0.8rem 1.25rem; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--rule);
+}
+@media (max-width: 600px) {
+  .article-page .long-formula { display: inline-block; max-width: 100%; vertical-align: middle; overflow-x: auto; padding-block: 0.25em; }
+  .article-page .title h1 { text-wrap: pretty; }
+  .article-page .equation { font-size: 1rem; }
+  .article-page :is(.paired, .media-grid, .conclusion-grid) { grid-template-columns: 1fr; }
+}

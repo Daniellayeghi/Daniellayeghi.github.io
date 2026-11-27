@@ -9,8 +9,9 @@
 
   <link rel="stylesheet" href="/css/notebook.css">
   <script src="/js/theme-toggle.js"></script>
-  <script defer src="/js/tour-math.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+  <link rel="stylesheet" href="/css/article.css">
+  <script defer src="/js/article-math.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-chtml.js"></script>
 </head>
 <body class="notebook">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -18,7 +19,7 @@
     <a class="name" href="/">Daniel Layeghi</a>
     <nav aria-label="Primary"><a href="/blog/">Writing</a> <a href="/papers/">Papers</a> <a href="/projects/">Projects</a></nav>
   </header>
-  <main id="main"><article class="tour-post"><header class="title"><p class="meta"><a href="./">Tour of Optimal Control</a> · Part 6 of 6</p><h1>PI</h1></header>
+  <main id="main"><article class="article-page"><header class="title"><p class="meta"><a href="./">Tour of Optimal Control</a> · Part 6 of 6</p><h1>PI</h1></header>
 <h2>Problem statement</h2>
 <p>We can estimate desirability by simulating trajectories. A controller needs an action now. Which part of each noise realisation should enter the update, and how much weight should it receive?</p>
 <p><strong>Aim.</strong> Derive the path integral control update and compute it from trajectories sampled under a proposed control sequence.</p>
@@ -45,7 +46,7 @@ q(\cdot &amp;\mid \vec{x}_t, \vec{u}_t) = \mathcal{N}\left(\vec{x}_t + \left( \v
 p(\cdot &amp;\mid \vec{x}_t) = \mathcal{N}\left(\vec{x}_t + \left( \vec{f}(\vec{x}_t)\right) \Delta t, \vec\Sigma(\vec x_t)\Delta t\right)
 \end{aligned}
 \]</div>
-<p>Write \(\vec g=\vec G\) for the control matrix and assume full column rank. If the covariance is singular, take densities on the common affine support and inverses on the noise subspace. Set \(\vec H(\vec x_t)=(\vec g(\vec x_t)^\top\vec\Sigma(\vec x_t)^{-1}\vec g(\vec x_t))^{-1}\vec g(\vec x_t)^\top\vec\Sigma(\vec x_t)^{-1}\). This maps a state increment per unit time back to control space.</p>
+<p>Write \(\vec g=\vec G\) for the control matrix and assume full column rank. If the covariance is singular, take densities on the common affine support and inverses on the noise subspace. Set <span class="long-formula">\(\vec H(\vec x_t)=(\vec g(\vec x_t)^\top\vec\Sigma(\vec x_t)^{-1}\vec g(\vec x_t))^{-1}\vec g(\vec x_t)^\top\vec\Sigma(\vec x_t)^{-1}\)</span>. This maps a state increment per unit time back to control space.</p>
 <div class="equation" tabindex="0">\[
 \vec u^*_t =\vec H(\vec x_t) \mathbb{E}_{\vec{x}_{t+\Delta t} \sim q^*} \left[\frac{\Delta \vec x_t}{\Delta t} - \vec f(\vec x_t)\right]
 \]</div>

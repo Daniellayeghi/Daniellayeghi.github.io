@@ -1,67 +1,56 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
 <head>
-<meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Neural Lyapunov and Optimal Control</title>
-<meta name="description" content="Thesis segment blog post"/>
-<script src="../js/theme-toggle.js"></script>
-<link rel="stylesheet" href="../css/site-common.css" type="text/css"/>
-<link rel="stylesheet" href="../css/blog-post.css" type="text/css"/>
-<script>
-window.MathJax = {
-  tex: {
-    inlineMath: [['\\(', '\\)']],
-    displayMath: [['\\[', '\\]']],
-    macros: {
-      vec: ['\\mathbf{#1}', 1]
-    }
-  },
-  svg: { fontCache: 'global' }
-};
-</script>
-<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Learning a value function for optimal control with continuous-time adjoints.">
+  <title>Neural Lyapunov and Optimal Control · Daniel Layeghi</title>
+  <link rel="stylesheet" href="/css/site-common.css">
+
+  <link rel="stylesheet" href="/css/notebook.css">
+  <script src="/js/theme-toggle.js"></script>
+  <link rel="stylesheet" href="/css/article.css">
+  <script defer src="/js/article-math.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-chtml.js"></script>
 </head>
-<body>
-  <main role="main">
-    <div class="container">
-      <p class="back"><a href="/blog/">&larr; Back to blog index</a></p>
-      <header class="page-header">
-        <h1>Neural Lyapunov and Optimal Control</h1>
-      </header>
-
-      <section class="section">
-
-        <h3>Problem statement</h3>
+<body class="notebook">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead">
+    <a class="name" href="/">Daniel Layeghi</a>
+    <nav aria-label="Primary"><a href="/blog/">Writing</a> <a href="/papers/">Papers</a> <a href="/projects/">Projects</a></nav>
+  </header>
+  <main id="main"><article class="article-page">
+<header class="title"><p class="meta"><a href="/blog/">Writing</a> · Research note</p><h1>Neural Lyapunov and Optimal Control</h1></header>
+<h2>Problem statement</h2>
         <p>Numerical optimal control solvers parameterise trajectories to provide <em>locally optimal solutions</em> given smooth and differentiable objective functions. Conversely, RL parameterises function space to synthesise <em>approximate global policies</em>.</p>
         <p><strong>Aim.</strong> Combine the generalisation capabilities of RL with the efficiency of OC theoretic solutions by leveraging differentiation for <strong>efficiency</strong> and function-space parameterisation for <strong>generalisation</strong>.</p>
 
-        <h3>Optimisation in RL</h3>
+        <h2>Optimisation in RL</h2>
         <div class="single-image diagram-image">
           <img src="value%20learning%20content/0thvsfirst.png" alt="Optimisation in RL"/>
         </div>
 
-        <h3>Famous RL environments</h3>
+        <h2>Famous RL environments</h2>
         <p>RL environments tinker with dynamics tuning under the hood.</p>
 
-        <h3>Continuous Bellman equation</h3>
+        <h2>Continuous Bellman equation</h2>
         <p>Our approach relies on the Hamilton-Jacobi-Bellman equation.</p>
-        <div class="equation">
+        <div class="equation" tabindex="0">
           \[
           -\frac{\partial v}{\partial t}\left(\vec{x}_t,t\right)=\operatorname*{min}_{\vec u\in\vec U}\left[\ell\left(\vec{x}_t,\vec{u}_t\right)+\vec f\left(\vec{x}_t,\vec{u}_t\right)^\top\nabla_{\vec x_t}v\left(\vec{x}_t,t\right)^\top\right]
           \]
         </div>
         <p><strong>Optimal controls.</strong> Assuming affine control \(\dot{\vec x}_t=\vec h\left(\vec x_t\right)+\vec g\left(\vec x_t\right)\vec u_t\) and quadratic control cost, we can solve analytically:</p>
-        <div class="equation">
+        <div class="equation" tabindex="0">
           \[
           \vec u^*\left(\vec x_t\right)=-\left(\nabla^2_{\vec u_t}\ell_{\text{ctrl}}\left(\vec u_t\right)\right)^{-1}\left(\nabla_{\vec x_t}v\left(\vec x_t,t\right)\nabla_{\vec u_t}\vec f\left(\vec x_t,\vec u_t\right)\right)
           \]
         </div>
         <p>This computes the optimal greedy control given the optimal value function, motivating value-function parameterisation.</p>
 
-        <h3>Local solutions</h3>
+        <h2>Local solutions</h2>
         <p>Pontryagin's minimum principle is the classical local trajectory-space solution and the basis for methods such as DDP and iLQR.</p>
-        <div class="equation">
+        <div class="equation" tabindex="0">
           \[
           \begin{aligned}
           \dot{\vec x} &= \vec f\left(\vec x_t,\vec u_t\right)\\
@@ -72,15 +61,15 @@ window.MathJax = {
         </div>
         <p>Initial condition: \(\vec x=\vec x_0\in\mathbb{R}^m\). Terminal condition: \(\vec p\left(T\right)=\nabla_{\vec x_T}\psi\left(\vec x_T\right)^\top\).</p>
 
-        <h3>PMP</h3>
+        <h2>PMP</h2>
         <p>Solve one ODE forward for \(\vec x(t)\) and one backward for \(\vec p(t)\).</p>
         <div class="single-image diagram-image">
           <img src="value%20learning%20content/pmp.png" alt="PMP diagram"/>
         </div>
 
-        <h3>Making PMP global</h3>
+        <h2>Making PMP global</h2>
         <p>Rearranging HJB gives a concise constraint on the rate of change of the value function:</p>
-        <div class="equation">
+        <div class="equation" tabindex="0">
           \[
           \begin{aligned}
           \frac{\partial v}{\partial t}\left(\vec x_t,t\right)+\nabla_{\vec x_t}v\left(\vec x_t,t\right)\frac{d\vec x_t}{dt}&=-\ell\left(\vec x_t,\vec u_t^*\right)\\
@@ -90,9 +79,9 @@ window.MathJax = {
         </div>
         <p><strong>Intuition.</strong> Under policy \(\vec u_t^*\), value decreases at a rate negative to cost.</p>
 
-        <h3>Making PMP global (parameterised value function)</h3>
+        <h2>Making PMP global (parameterised value function)</h2>
         <p>Parameterise \(v\left(\vec x_t,t;\theta\right)\) directly to learn an approximate global value function and therefore policy.</p>
-        <div class="equation">
+        <div class="equation" tabindex="0">
           \[
           \begin{aligned}
           \dot{\vec x} &= \vec f\left(\vec x_t,\vec u_t\right)\\
@@ -103,9 +92,9 @@ window.MathJax = {
         </div>
         <p>Initial: \(\vec x=\vec x_0\in\mathbb{R}^{B\times m}\). Terminal: \(v\left(\vec x_T,T;\theta\right)=\psi\left(\vec x_T\right)\).</p>
 
-        <h3>Dynamic programming view</h3>
+        <h2>Dynamic programming view</h2>
         <p>The discrete solution resembles a dynamic programming update:</p>
-        <div class="equation">
+        <div class="equation" tabindex="0">
           \[
           \begin{aligned}
           v\left(\vec x_N,N\right)&=\psi\left(\vec x_N\right)\\
@@ -118,15 +107,15 @@ window.MathJax = {
         </div>
         <p><strong>Intuition.</strong> Essentially a cumulative sum of costs backwards.</p>
 
-        <h3>Global PMP</h3>
+        <h2>Global PMP</h2>
         <p>Solve one ODE forward for \(\vec x\left(t\right)\) and backwards for \(v\left(\vec x\left(t\right),t\right)\).</p>
         <div class="single-image diagram-image">
           <img src="value%20learning%20content/value.png" alt="Global PMP value diagram"/>
         </div>
 
-        <h3>Gradient computation</h3>
+        <h2>Gradient computation</h2>
         <p>Naively, learning would require backpropagating the running cost through the full rollout. Instead, we summarize future cost sensitivity with a continuous adjoint and avoid explicit discrete BPTT.</p>
-        <div class="equation">
+        <div class="equation" tabindex="0">
           \[
           \begin{aligned}
           \mathcal L\left(\theta\right)&=\psi\left(\vec x_T\right)+\int_0^T\ell\left(\vec x\left(t\right),\vec u\left(t\right)\right)\,dt\\
@@ -136,7 +125,7 @@ window.MathJax = {
         </div>
         <p><strong>Intuition.</strong> Rather than backpropagating through every timestep, the adjoint carries the effect of future running costs backward through the dynamics.</p>
 
-        <h3>Discrete algorithm</h3>
+        <h2>Discrete algorithm</h2>
         <div class="algo-block">
           <pre><span class="algo-keyword">Initialize:</span> x(0)=x<sub>0</sub>, Δt, N=T/Δt, v(x<sub>N</sub>, N)=ψ(x<sub>N</sub>)
 <span class="algo-keyword">For</span> i = 0 ... N−1:
@@ -148,7 +137,7 @@ window.MathJax = {
         </div>
         <p><strong>Intuition.</strong> A fitted value iteration pattern: rollout, compute values, fit to targets.</p>
 
-        <h3>Results</h3>
+        <h2 id="results">Results</h2>
         <div class="media-grid">
           <img src="value%20learning%20content/cartpole_balance_trajectory_cost_ieee.png" alt="Cartpole balance trajectory cost"/>
           <img src="value%20learning%20content/cartpole_swingup_trajectory_cost_ieee.png" alt="Cartpole swingup trajectory cost"/>
@@ -159,10 +148,10 @@ window.MathJax = {
         </div>
         <p>Overview: significantly faster convergence and lower variance across random seeds, outperforming SAC and PPO by factors of at least 74 and 2, respectively.</p>
 
-        <h3>Conclusion</h3>
+        <h2>Conclusion</h2>
         <div class="conclusion-grid">
           <div class="conclusion-block">
-            <h4>Contribution</h4>
+            <h3>Contribution</h3>
             <ul>
               <li>Global policy.</li>
               <li>Efficiency from direct derivatives.</li>
@@ -170,7 +159,7 @@ window.MathJax = {
             </ul>
           </div>
           <div class="conclusion-block">
-            <h4>Caveats</h4>
+            <h3>Caveats</h3>
             <ul>
               <li>Requires full dynamics information.</li>
               <li>No ability to introduce smoothing through noise.</li>
@@ -178,8 +167,9 @@ window.MathJax = {
             </ul>
           </div>
         </div>
-      </section>
-    </div>
+<nav class="parts" aria-label="Article navigation"><a href="/blog/">← All writing</a></nav>
+</article>
   </main>
+  <footer class="folio"><a href="/">Daniel Layeghi</a><span data-theme-control></span></footer>
 </body>
 </html>
