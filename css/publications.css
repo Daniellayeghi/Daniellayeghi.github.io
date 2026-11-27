@@ -83,7 +83,6 @@
   margin-top: 0.5rem;
 }
 @media (max-width: 600px) {
-  .home::before { height: 2rem; }
   .home-papers { margin-top: 1.65rem; }
   .publications > li { display: flow-root; padding: 1.15rem 0; }
   .paper-figure { float: right; width: clamp(4.5rem, 20vw, 6.5rem); margin: 0.1rem 0 0.3rem 0.75rem; }
