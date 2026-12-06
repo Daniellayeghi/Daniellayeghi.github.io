@@ -24,24 +24,13 @@
 <p>Push down on a ball in free fall and its acceleration changes by force divided by mass. Put the same ball on the floor and push again. How much does its acceleration change now? MuJoCo can give us the acceleration in either case. We want the slope, including the response of the floor.</p>
 
 <h2>What do we ask the compiler to do?</h2>
-<p>Start with a C function we could differentiate by hand. The number <code>1.0</code> below says to increase \(x\) at unit rate. The second function asks how fast the output then changes.</p>
-<div class="algo-block"><pre><code>extern int enzyme_dup;
-extern double __enzyme_fwddiff(void *, ...);
+<p>Take a 2 kg ball in free fall. If the net vertical force is \(u\), its acceleration is \(a=u/2\). One extra newton changes the acceleration by \(0.5\,\mathrm{m/s^2}\). That is the derivative we want Enzyme to compute.</p>
+<div class="algo-block"><pre><code>double acceleration(double u) { return u / 2.0; }
 
-double square(double x) { return x * x; }
-
-double dsquare(double x) {
-    return __enzyme_fwddiff((void *)square, enzyme_dup, x, 1.0);
+double slope(double u) {
+    return __enzyme_fwddiff((void *)acceleration, enzyme_dup, u, 1.0);
 }</code></pre></div>
-<p>Clang translates <code>square</code> into LLVM instructions. Enzyme reads the multiply instruction. If the input changes at rate \(\dot x\), the output changes at rate \(\dot x\,x+x\,\dot x\). Enzyme emits those operations and replaces the request in <code>dsquare</code> with the generated code. At \(x=3\) the executable returns \(6\). Compiling once gives us a function we can call at any \(x\).</p>
-<details><summary>Build this example with LLVM 18</summary>
-<p><code>ENZYME</code> is the path to the LLVM 18 Enzyme plugin. The source includes the contact example below.</p>
-<div class="algo-block"><pre><code>clang-18 -O1 -S -emit-llvm contact.c -o contact.ll
-opt-18 --load-pass-plugin="$ENZYME" -passes=enzyme \
-    contact.ll -S -o derivative.ll
-clang-18 derivative.ll -o contact
-./contact     # prints 6 0.1</code></pre></div>
-<p><a href="contact.c" download>Download the C file</a> · <a href="https://enzyme.mit.edu/getting_started/UsingEnzyme/">Enzyme compiler guide</a></p></details>
+<p>Clang compiles <code>acceleration</code> to LLVM instructions. Enzyme reads those instructions and generates the derivative code. The <code>1.0</code> in the call selects a unit change in force, so <code>slope(u)</code> returns <code>0.5</code>. What happens to that number when the ball touches the floor?</p>
 
 <h2>One mass and one contact</h2>
 <p>Take upward as positive and let \(u\) be the total applied force, including gravity. Consider a regularised floor contact that supplies an upward force \(-w\min(a,0)\) at this pose and velocity. Here \(w\) measures the contact force response to acceleration. Given a trial acceleration \(a\), the force left unbalanced is</p>
@@ -76,14 +65,14 @@ F_a=M+J^\top WJ,\qquad W=\nabla^2_{\vec y\vec y}s .
 <p>Both implementations use the same IFT. In the generic version, to get a whole input Jacobian we seed one input direction at a time and differentiate the residual and integrator for each direction. The structured version can fill many of those columns directly from the same joint tree and constraint rows. The benefit of assembling blocks shows up when we ask for a whole matrix. On 30 G1 states the native scalar Enzyme sweeps with a shared root factor took <strong>7.84 ms</strong> per physics-step matrix. Structured assembly took <strong>0.52 ms</strong> and stock MuJoCo forward differences took <strong>2.24 ms</strong>, on one CPU core. Those timings compare native CPU implementations. The MJX paper measured a different system.</p>
 
 <h2>What we had to write</h2>
-<p>The square example fits in one file. MuJoCo splits its physics across C files and stores temporary arrays in a shared arena. We pin a MuJoCo version, compile the routines used by the residual to LLVM bitcode, and link them before running Enzyme. The build describes which buffers hold floating-point values and which hold indices. At run time we save the selected contact pairs, recompute their geometry, and check the residual and contact branch before using the derivative. The numerical values inside a contact can change even when its identity stays fixed.</p>
+<p>MuJoCo splits its physics across C files and stores temporary arrays in a shared arena. We pin a MuJoCo version, compile the routines used by the residual to LLVM bitcode, and link them before running Enzyme. The build describes which buffers hold floating-point values and which hold indices. At run time we save the selected contact pairs, recompute their geometry, and check the residual and contact branch before using the derivative. The numerical values inside a contact can change even when its identity stays fixed.</p>
 <details><summary>The call Enzyme sees in our build</summary>
 <p>Our C wrapper packs a trial acceleration and the other inputs into <code>x</code>. The function returns the force residual and the integrated state in <code>out</code>. The two arrays <code>p</code> and <code>jp</code> hold the input direction and the change in those outputs.</p>
 <div class="algo-block"><pre><code>__enzyme_fwddiff((void *)mje_replay_root, enzyme_runtime_activity,
     enzyme_const, m, enzyme_dup, d, dp,
     enzyme_const, q, enzyme_const, qout,
     enzyme_dup, x, p, enzyme_dup, out, jp);</code></pre></div>
-<p>The model and the two coordinate anchors stay fixed in this call. MuJoCo writes intermediate quantities into <code>d</code>. We supply a matching workspace <code>dp</code> for their derivatives. This distinction between a fixed model and changing data is the main addition to the square example. The C interface exposes the resulting products as <code>mje_jvp</code> and <code>mje_vjp</code>. [<a href="https://github.com/Daniellayeghi/mujoco-enzyme/blob/main/backend/replay.c">Native replay</a>]</p></details>
+<p>The model and the two coordinate anchors stay fixed in this call. MuJoCo writes intermediate quantities into <code>d</code>. We supply a matching workspace <code>dp</code> for their derivatives. The C interface exposes the resulting products as <code>mje_jvp</code> and <code>mje_vjp</code>. [<a href="https://github.com/Daniellayeghi/mujoco-enzyme/blob/main/backend/replay.c">Native replay</a>]</p></details>
 <p>I used AI to generate much of the implementation and its tests. We checked the compiled derivatives against independent finite differences and replayed the optimised motor commands in stock MuJoCo. This backend covers first derivatives of supported rigid-body operations. Compiler work happens when we build the library. Loading a different supported robot does not start a new compilation.</p>
 
 <h2>Try the ball on the floor</h2>
