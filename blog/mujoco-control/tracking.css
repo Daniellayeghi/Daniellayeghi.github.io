@@ -1,0 +1,5 @@
+.article-page .table-scroll { overflow-x: auto; }
+.article-page table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.article-page :is(th, td) { padding: .35em .65em; border-bottom: 1px solid var(--rule); text-align: right; }
+.article-page th:first-child { text-align: left; }
+.article-page caption { text-align: left; padding-bottom: .6rem; }
