@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Enzyme on a C function, a one-dimensional contact, and the implicit derivative of a MuJoCo step.">
+  <title>How to differentiate a MuJoCo step · Daniel Layeghi</title>
+  <link rel="stylesheet" href="/css/site-common.css">
+
+  <link rel="stylesheet" href="/css/notebook.css">
+  <script src="/js/theme-toggle.js"></script>
+  <link rel="stylesheet" href="/css/article.css">
+  <script defer src="/js/article-math.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-chtml.js"></script>
+</head>
+<body class="notebook">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead">
+    <a class="name" href="/">Daniel Layeghi</a>
+    <nav aria-label="Primary"><a href="/blog/">Writing</a> <a href="/papers/">Papers</a> <a href="/projects/">Projects</a></nav>
+  </header>
+  <main id="main"><article class="article-page">
+<header class="title"><p class="meta"><a href="../">Writing</a> · MuJoCo derivatives · Part 1 of 2</p><h1>How to differentiate a MuJoCo step</h1></header>
+<p>Push down on a ball in free fall and its acceleration changes by force divided by mass. Put the same ball on the floor and push again. How much does its acceleration change now? MuJoCo can give us the acceleration in either case. We want the slope, including the response of the floor.</p>
+
+<h2>What do we ask the compiler to do?</h2>
+<p>Start with a C function we could differentiate by hand. The number <code>1.0</code> below says to increase \(x\) at unit rate. The second function asks how fast the output then changes.</p>
+<div class="algo-block"><pre><code>extern int enzyme_dup;
+extern double __enzyme_fwddiff(void *, ...);
+
+double square(double x) { return x * x; }
+
+double dsquare(double x) {
+    return __enzyme_fwddiff((void *)square, enzyme_dup, x, 1.0);
+}</code></pre></div>
+<p>Clang translates <code>square</code> into LLVM instructions. Enzyme reads the multiply instruction. If the input changes at rate \(\dot x\), the output changes at rate \(\dot x\,x+x\,\dot x\). Enzyme emits those operations and replaces the request in <code>dsquare</code> with the generated code. At \(x=3\) the executable returns \(6\). Compiling once gives us a function we can call at any \(x\).</p>
+<details><summary>Build this example with LLVM 18</summary>
+<p><code>ENZYME</code> is the path to the LLVM 18 Enzyme plugin. The source includes the contact example below.</p>
+<div class="algo-block"><pre><code>clang-18 -O1 -S -emit-llvm contact.c -o contact.ll
+opt-18 --load-pass-plugin="$ENZYME" -passes=enzyme \
+    contact.ll -S -o derivative.ll
+clang-18 derivative.ll -o contact
+./contact     # prints 6 0.1</code></pre></div>
+<p><a href="contact.c" download>Download the C file</a> · <a href="https://enzyme.mit.edu/getting_started/UsingEnzyme/">Enzyme compiler guide</a></p></details>
+
+<h2>One mass and one contact</h2>
+<p>Take upward as positive and let \(u\) be the total applied force, including gravity. Consider a regularised floor contact that supplies an upward force \(-w\min(a,0)\) at this pose and velocity. Here \(w\) measures the contact force response to acceleration. Given a trial acceleration \(a\), the force left unbalanced is</p>
+<div class="equation">\[ F(a,u)=ma-u+w\min(a,0). \]</div>
+<p>The physical acceleration \(a^\star\) satisfies \(F(a^\star,u)=0\). On the loaded side take \(m=2\), \(w=8\) and \(u=-10\). The answer is \(a^\star=-1\). Increase \(u\) a little. The force must still balance, so</p>
+<div class="equation">\[ F_a\,\delta a+F_u\,\delta u=0,\qquad
+\frac{da^\star}{du}=-\frac{F_u}{F_a}=\frac{1}{2+8}=0.1. \]</div>
+<p>In C, <code>balance(a,u)</code> is one line. Give Enzyme the input direction \((1,0)\) to get \(F_a\), then \((0,1)\) to get \(F_u\). Divide as above. In free flight the floor term disappears and the slope is \(1/2\). At the switch these two slopes differ. We have to say which side we are differentiating.</p>
+
+<h2>The same calculation in MuJoCo</h2>
+<p>For a robot, write \(\vec a\) for the joint accelerations and \(\vec\theta\) for the inputs to the contact solve, including pose, velocity and applied force. The forward solver finds an acceleration at which the stationarity residual vanishes. Differentiating that condition gives</p>
+<div class="equation">\[
+\vec F(\vec a^\star,\vec\theta)=\vec 0,\qquad
+F_a\,\delta\vec a=-F_\theta\,\delta\vec\theta .
+\]</div>
+<p>This is the implicit function theorem (IFT). In our MJX paper we used AD on the residual at the converged acceleration. Reverse mode solves \(F_a^\top\vec\eta=\nabla_{\vec a}\ell\) and sends \(-F_\theta^\top\vec\eta\) back to the inputs for a loss depending on the acceleration. The forward solver can take several Newton iterations. The backward calculation uses the solution and the local force law, so we can discard the history of those iterations. [<a href="https://arxiv.org/abs/2607.24959">MJX paper, equations 15–17</a>]</p>
+
+<h2>Where the structure comes from</h2>
+<p>At fixed \(\vec\theta\), let \(M\) be the mass matrix, \(J\) the active constraint Jacobian and \(\vec a_{\rm unc}\) the unconstrained acceleration. MuJoCo penalises the constraint acceleration error \(\vec y=J\vec a-\vec a_{\rm ref}\) by a function \(s\). The paper writes the cost and its gradient as</p>
+<div class="equation">\[
+\begin{aligned}
+L(\vec a;\vec\theta)&amp;=\tfrac12\|\vec a-\vec a_{\rm unc}\|_M^2+s(\vec y;\vec\theta),\\
+\vec F=\nabla_{\vec a}L&amp;=M(\vec a-\vec a_{\rm unc})+J^\top\nabla_{\vec y}s .
+\end{aligned}
+\]</div>
+<p>Change only the acceleration. Then \(\delta\vec y=J\,\delta\vec a\), and one more derivative gives</p>
+<div class="equation">\[
+F_a=M+J^\top WJ,\qquad W=\nabla^2_{\vec y\vec y}s .
+\]</div>
+<p>One scalar contact row \(j\) adds the outer product \(w\,j^\top j\) to the whole matrix. Friction can couple several rows, giving a small block in \(W\). We assemble and factor \(F_a\) once. For example, if joint force is \(T\vec u\) at this state, all motor columns follow from the same solve, \(F_a\,(\partial\vec a^\star/\partial\vec u)=T\).</p>
+<p>Position needs more care. Move a joint and the contact point, its normal and \(J\) can all move. On supported branches we differentiate the local collision calculation with Enzyme, then carry those changes along the joint tree. Finally, if the native integrator is \(\vec G(\vec a,\vec\theta)\), its output changes by \(G_\theta\,\delta\vec\theta+G_a\,\delta\vec a\). This last term takes us from an acceleration derivative to a derivative of <code>mj_step</code>.</p>
+<p>Both implementations use the same IFT. In the generic version, to get a whole input Jacobian we seed one input direction at a time and differentiate the residual and integrator for each direction. The structured version can fill many of those columns directly from the same joint tree and constraint rows. The benefit of assembling blocks shows up when we ask for a whole matrix. On 30 G1 states the native scalar Enzyme sweeps with a shared root factor took <strong>7.84 ms</strong> per physics-step matrix. Structured assembly took <strong>0.52 ms</strong> and stock MuJoCo forward differences took <strong>2.24 ms</strong>, on one CPU core. Those timings compare native CPU implementations. The MJX paper measured a different system.</p>
+
+<h2>What we had to write</h2>
+<p>The square example fits in one file. MuJoCo splits its physics across C files and stores temporary arrays in a shared arena. We pin a MuJoCo version, compile the routines used by the residual to LLVM bitcode, and link them before running Enzyme. The build describes which buffers hold floating-point values and which hold indices. At run time we save the selected contact pairs, recompute their geometry, and check the residual and contact branch before using the derivative. The numerical values inside a contact can change even when its identity stays fixed.</p>
+<details><summary>The call Enzyme sees in our build</summary>
+<p>Our C wrapper packs a trial acceleration and the other inputs into <code>x</code>. The function returns the force residual and the integrated state in <code>out</code>. The two arrays <code>p</code> and <code>jp</code> hold the input direction and the change in those outputs.</p>
+<div class="algo-block"><pre><code>__enzyme_fwddiff((void *)mje_replay_root, enzyme_runtime_activity,
+    enzyme_const, m, enzyme_dup, d, dp,
+    enzyme_const, q, enzyme_const, qout,
+    enzyme_dup, x, p, enzyme_dup, out, jp);</code></pre></div>
+<p>The model and the two coordinate anchors stay fixed in this call. MuJoCo writes intermediate quantities into <code>d</code>. We supply a matching workspace <code>dp</code> for their derivatives. This distinction between a fixed model and changing data is the main addition to the square example. The C interface exposes the resulting products as <code>mje_jvp</code> and <code>mje_vjp</code>. [<a href="https://github.com/Daniellayeghi/mujoco-enzyme/blob/main/backend/replay.c">Native replay</a>]</p></details>
+<p>I used AI to generate much of the implementation and its tests. We checked the compiled derivatives against independent finite differences and replayed the optimised motor commands in stock MuJoCo. This backend covers first derivatives of supported rigid-body operations. Compiler work happens when we build the library. Loading a different supported robot does not start a new compilation.</p>
+
+<h2>Try the ball on the floor</h2>
+<p>Here the mass is 2 kg and the sphere starts 1 mm into the plane. Gravity is on. The sphere has one vertical joint and one frictionless contact row.</p>
+<div class="algo-block"><pre><code>import mujoco.ad
+
+m = mujoco.MjModel.from_xml_string("""&lt;mujoco&gt;&lt;worldbody&gt;
+  &lt;geom type="plane" size="1 1 .1" condim="1"/&gt;
+  &lt;body pos="0 0 .099"&gt;
+    &lt;joint type="slide" axis="0 0 1"/&gt;
+    &lt;geom type="sphere" size=".1" mass="2" condim="1"/&gt;
+  &lt;/body&gt;
+&lt;/worldbody&gt;&lt;/mujoco&gt;""")
+d = mujoco.MjData(m)
+
+def acceleration(sim, m, d, force):
+    d.qfrc_applied[0] = force
+    sim.mj_forward(m, d)
+    return d.qacc[0]
+
+def slope():
+    return float(mujoco.ad.jvp(acceleration, m, d,
+                 force=-10., wrt="force", tangent=1.))
+
+print(slope())       # 0.025 in contact
+d.qpos[0] += 0.01
+print(slope())       # 0.5 in free flight</code></pre></div>
+<p>The unit input is one newton. In this MuJoCo model the active row contributes \(38\) to \(F_a\), giving \(1/(2+38)=0.025\) in contact. Raising the ball by a centimetre removes that row. For a vector output, <code>jvp</code> returns its change along the chosen input direction. <code>vjp</code> takes output weights and returns the corresponding input gradient. [<a href="https://github.com/Daniellayeghi/mujoco-enzyme">MuJoCo Enzyme repository</a>]</p>
+<nav class="parts" aria-label="Series navigation"><a href="../">Writing</a><a rel="next" href="tracking.html">Next · Tracking a motion with iLQR →</a></nav>
+</article></main>
+  <footer class="folio"><a href="/">Daniel Layeghi</a><span data-theme-control></span></footer>
+</body>
+</html>
