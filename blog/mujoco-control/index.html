@@ -21,9 +21,11 @@
   </header>
   <main id="main"><article class="article-page">
 <header class="title"><p class="meta"><a href="../">Writing</a> · MuJoCo derivatives · Part 1 of 2</p><h1>How to differentiate a MuJoCo step</h1></header>
-<p>Push down on a ball in free fall and its acceleration changes by force divided by mass. Put the same ball on the floor and push again. How much does its acceleration change now? MuJoCo can give us the acceleration in either case. We want the slope, including the response of the floor.</p>
+<h2>Problem statement</h2>
+<p>We want to differentiate <code>mj_step</code> with respect to the robot’s state and motor commands. MuJoCo’s native C engine provides finite differences for this calculation. One way to get automatic differentiation is to reimplement the dynamics in a framework that supports it. MJX does this in JAX.</p>
+<p>Enzyme lets us keep the C code. At build time, it reads the compiler’s instructions and generates code for the derivatives. That saves us from rewriting the simulator or implementing every derivative by hand. For contact, we use Enzyme to differentiate the force balance, then use the implicit function theorem to find how the solved acceleration changes. [<a href="https://mujoco.readthedocs.io/en/stable/mjx.html">MJX</a> · <a href="https://enzyme.mit.edu/">Enzyme</a>]</p>
 
-<h2>What do we ask the compiler to do?</h2>
+<h2>A first derivative with Enzyme</h2>
 <p>Take a 2 kg ball in free fall. If the net vertical force is \(u\), its acceleration is \(a=u/2\). One extra newton changes the acceleration by \(0.5\,\mathrm{m/s^2}\). That is the derivative we want Enzyme to compute.</p>
 <div class="algo-block"><pre><code>double acceleration(double u) { return u / 2.0; }
 
