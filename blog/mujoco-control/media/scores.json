@@ -3,117 +3,99 @@
     "duration_s": 6.0,
     "mpc": {
       "cm": 3.527336378737416,
-      "first_threshold_s": null,
-      "aligned_cm": 2.656588541868198
+      "first_threshold_s": null
     },
     "reproduction": {
       "cm": 10.956935542067757,
-      "first_threshold_s": null,
-      "aligned_cm": 3.461018565690383
+      "first_threshold_s": null
     }
   },
   "macarena": {
     "duration_s": 8.0,
     "mpc": {
       "cm": 0.7192477933716608,
-      "first_threshold_s": null,
-      "aligned_cm": 0.6679662854690015
+      "first_threshold_s": null
     },
     "reproduction": {
       "cm": 4.692414434296097,
-      "first_threshold_s": null,
-      "aligned_cm": 3.18032181697483
+      "first_threshold_s": null
     }
   },
   "golf": {
     "duration_s": 6.0,
     "mpc": {
       "cm": 3.5872073306851853,
-      "first_threshold_s": null,
-      "aligned_cm": 3.2769244472888515
+      "first_threshold_s": null
     },
     "reproduction": {
       "cm": 36.05415930526731,
-      "first_threshold_s": null,
-      "aligned_cm": 6.028239937089311
+      "first_threshold_s": null
     }
   },
   "hop": {
     "duration_s": 7.0,
     "mpc": {
       "cm": 4.9770238114359255,
-      "first_threshold_s": null,
-      "aligned_cm": 3.862623066298355
+      "first_threshold_s": null
     },
     "reproduction": {
       "cm": 80.33111623264551,
-      "first_threshold_s": null,
-      "aligned_cm": 8.592067313599903
+      "first_threshold_s": null
     }
   },
   "recovery": {
     "duration_s": 6.0,
     "mpc": {
       "cm": 4.016804035117118,
-      "first_threshold_s": null,
-      "aligned_cm": 3.53354850858873
+      "first_threshold_s": null
     },
     "reproduction": {
       "cm": 11.082201503393003,
-      "first_threshold_s": null,
-      "aligned_cm": 6.007910387528107
+      "first_threshold_s": null
     }
   },
   "travel": {
     "duration_s": 6.0,
     "mpc": {
       "cm": 2.5452055484187563,
-      "first_threshold_s": null,
-      "aligned_cm": 2.311412711858559
+      "first_threshold_s": null
     },
     "reproduction": {
       "cm": 7.930895993593738,
-      "first_threshold_s": null,
-      "aligned_cm": 2.3625829736713353
+      "first_threshold_s": null
     }
   },
   "charleston": {
     "duration_s": 6.0,
     "mpc": {
       "cm": 1.6442262513816401,
-      "first_threshold_s": null,
-      "aligned_cm": 1.3827520387583006
+      "first_threshold_s": null
     },
     "reproduction": {
       "cm": 14.752753133991167,
-      "first_threshold_s": null,
-      "aligned_cm": 3.643302040386805
+      "first_threshold_s": null
     }
   },
   "celebration_ground": {
     "duration_s": 6.0,
     "mpc": {
       "cm": 7.00692434087493,
-      "first_threshold_s": null,
-      "aligned_cm": 6.288493556513211
+      "first_threshold_s": null
     },
     "reproduction": {
       "cm": 50.59548270322276,
-      "first_threshold_s": 2.52,
-      "aligned_cm": 9.871038913545055
+      "first_threshold_s": 2.52
     }
   },
   "bruce": {
     "duration_s": 6.0,
     "mpc": {
       "cm": 5.681256533818367,
-      "first_threshold_s": null,
-      "aligned_cm": 4.866605929305692
+      "first_threshold_s": null
     },
     "reproduction": {
       "cm": 51.78491785987687,
-      "first_threshold_s": null,
-      "aligned_cm": 10.601936406250756
+      "first_threshold_s": null
     }
   }
 }
