@@ -50,24 +50,24 @@ A_t=\frac{\partial\vec f}{\partial\vec x_t},\quad
 B_t=\frac{\partial\vec f}{\partial\vec u_t}.
 \]</div>
 <p>The G1 has 35 velocity coordinates and 29 commands. Its state therefore has 70 tangent coordinates, comprising 35 position directions and 35 velocities. Its stored position has one extra entry because a unit quaternion uses four numbers to represent three rotation directions.</p>
-<p>Start with an ordinary <code>MjModel</code> and <code>MjData</code> at the state of interest. Put the nominal motor command in <code>data.ctrl</code>. Ask MuJoCo AD for the derivative of <code>mj_step</code>. Its rows are changes in the next state. Its columns are changes in the input state, followed by changes in the command. Those two sets of columns are \(A\) and \(B\).</p>
+<p>Start with an ordinary <code>MjModel</code> and <code>MjData</code>. The state at this instant is fixed. To ask how the next state changes with the motor commands, pass <code>d.ctrl</code> as the input to differentiate. The result is the control Jacobian \(B\) for one 5 ms step.</p>
 <div class="algo-block"><pre><code>import copy
 import numpy as np
 import mujoco.ad
 
 d = copy.copy(data)
 d.ctrl[:] = u
-nx = 2 * model.nv + model.na
-J = mujoco.ad.jacobian(mujoco.mj_step, model, d)
-A_step, B_step = J[:, :nx], J[:, nx:]</code></pre></div>
-<p>This gives one 5 ms step, in position tangent coordinates at the input and output poses. The derivative call leaves <code>d</code> where it was. Our controller holds one motor command for four steps. Starting from the same state, we build the derivative of that whole 20 ms interval by applying the chain rule.</p>
-<div class="algo-block"><pre><code>A, B = np.eye(nx), np.zeros((nx, model.nu))
+B_step = mujoco.ad.jacobian(mujoco.mj_step, model, d, wrt=d.ctrl)</code></pre></div>
+<p>Use <code>wrt="state"</code> for \(A\). The output is always expressed in next-state tangent coordinates. Selecting the input chooses which columns the native backend computes. Both requests use the same structured contact derivative.</p>
+<p>Our controller needs both matrices, so it requests them together in one call. For the 20 ms interval, hold the same command for four physics steps and apply the chain rule.</p>
+<div class="algo-block"><pre><code>nx = 2 * model.nv + model.na
+A, B = np.eye(nx), np.zeros((nx, model.nu))
 for _ in range(4):
-    J = mujoco.ad.jacobian(mujoco.mj_step, model, d)
-    Fx, Fu = J[:, :nx], J[:, nx:]
+    Fx, Fu = mujoco.ad.jacobian(mujoco.mj_step, model, d,
+                                wrt=("state", d.ctrl))
     A, B = Fx @ A, Fx @ B + Fu
     mujoco.mj_step(model, d)</code></pre></div>
-<p>Each <code>mj_step</code> advances the nominal state before we differentiate the next step. The \(+F_u\) appears four times because the same command acts four times. This is the loop in the <a href="https://github.com/Daniellayeghi/mujoco-enzyme/blob/dde5eebd9ad0ff15b49e6bceca0044e23a92d4d2/examples/g1_tracking.py#L72-L89">working G1 example</a>. It uses the matching source build of MuJoCo AD.</p>
+<p>The Jacobian query leaves <code>d</code> at the nominal input. Each <code>mj_step</code> then advances it to the next linearisation point. The \(+F_u\) appears four times because the command acts at every substep. [<a href="https://github.com/Daniellayeghi/mujoco-enzyme/blob/a6edf41b6cf6104a6639973e08f8917faf7c3adf/examples/g1_tracking.py#L72-L89">Working G1 example</a>]</p>
 <details><summary>Check one motor with a JVP</summary>
 <p>For the first motor, seed its input direction with one and the rest with zero. Differentiate the ordinary four-step function below. Its output is velocity, so the result is the 35 velocity rows of the first column of \(B\).</p>
 <div class="algo-block"><pre><code>def velocities(sim, model, d, u):

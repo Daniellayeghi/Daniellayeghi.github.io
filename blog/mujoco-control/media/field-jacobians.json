@@ -1,0 +1,43 @@
+{
+  "source_revision": "a6edf41b6cf6104a6639973e08f8917faf7c3adf",
+  "native_sha256": "cccc9025223c77ea03aee4ff0ff850c645c74d8ec430c5826bf9431a6ef6fe11",
+  "mujoco": "4.1.0",
+  "cpu": "Intel Core i7-8700, one pinned thread",
+  "units": "microseconds per query",
+  "ball": "One 2 kg ball, loaded floor contact at 146 ms. 2 by 2 state Jacobian.",
+  "G1": "30 nominal states, every tenth control frame of a 300-frame high kick. 26 start in contact. 70 state and 29 control columns.",
+  "timing": "15 batches per state in randomised method order after warmup. 35 calls per batch for the ball and nine for the G1. Median batch time per state, then median across states. FD uses stock mjd_transitionFD with forward epsilon 1e-6. Components are medians from separately instrumented calls and need not sum to the median total.",
+  "summary_us": {
+    "ball": {
+      "full": 279.76237142857144,
+      "fd_full": 8.069542857142858,
+      "parts": {
+        "snapshot_and_model": 177.082,
+        "native_step": 45.043,
+        "Jacobian": 42.591,
+        "close": 4.982
+      },
+      "max_relative_error": {}
+    },
+    "G1": {
+      "full": 785.7513333333333,
+      "fd_full": 2146.3868888888887,
+      "full_and_split": 787.4961666666666,
+      "fd_ctrl": 482.02722222222224,
+      "state": 725.0703888888888,
+      "ctrl": 565.9116111111111,
+      "both": 799.2197777777778,
+      "parts": {
+        "snapshot_and_model": 220.605,
+        "native_step": 105.5065,
+        "Jacobian": 431.928,
+        "close": 5.867
+      },
+      "max_relative_error": {
+        "ctrl": 0.0,
+        "state": 0.0,
+        "both": 0.0
+      }
+    }
+  }
+}
