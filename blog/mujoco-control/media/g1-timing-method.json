@@ -1,0 +1,45 @@
+{
+  "model": "Unitree G1, MuJoCo 4.1.0, float64, one Intel i7-8700 CPU core per method",
+  "matrix": "70 next-state tangent rows by 99 input columns (70 state, 29 motor commands). Stock forward mjd_transitionFD, epsilon 1e-6. Both methods compose one-step derivatives under a held command.",
+  "contacts": "All detected contacts had solver constraint rows (efc_address >= 0) in the 520 sampled steps. Positive normal force is counted separately at >1e-8 N in the CSV.",
+  "sampling": "130 starting states from the high-kick optimizer. Same geometry pairs present for four steps. Four to eight distinct replans per contact count, one state per replan in each group. Two warm-up pairs, seven interleaved timings per method per state and step count. Each table entry divides median FD time by median AD time, after taking medians per state.",
+  "accuracy": "One of 520 state/length combinations exceeded 1% matrix disagreement at the timed FD epsilon. In this 14-contact four-step case, perturbed trajectories crossed a recorded contact/constraint branch. Independent centered FD of the complete interval at epsilon 1e-8 agreed with AD to about 1e-7 relative.",
+  "full_solve": {
+    "motion": "six-second high kick",
+    "planning_horizon_s": 0.48,
+    "replan_interval_s": 0.12,
+    "physics_step_s": 0.005,
+    "commands": 300,
+    "replans": 50,
+    "jacobians_per_method": 5820,
+    "statistic": "median wall seconds from two instrumented solves per method in AD/FD/FD/AD order",
+    "results": {
+      "ad": {
+        "wall_s": 44.795051641,
+        "jacobian_s": 31.065537441000004,
+        "other_s": 13.729514199999997,
+        "error_cm": 4.274651378635109,
+        "repeats_s": [
+          45.210926619000006,
+          44.379176663
+        ]
+      },
+      "fd-forward": {
+        "wall_s": 71.22289488800001,
+        "jacobian_s": 59.173710391,
+        "other_s": 12.049184497000013,
+        "error_cm": 3.5348233271158205,
+        "repeats_s": [
+          71.971319132,
+          70.47447064400001
+        ]
+      }
+    }
+  },
+  "counts_in_full_table": 19,
+  "contact_count_audit": {
+    "sampled_states": 130,
+    "nominal_physics_steps": 520,
+    "detected_points_without_solver_rows": 0
+  }
+}

@@ -22,13 +22,14 @@
   </header>
   <main id="main"><article class="article-page">
 <header class="title"><p class="meta"><a href="../">Writing</a> · MuJoCo derivatives · Part 1 of 2</p><h1>How to differentiate a MuJoCo step</h1></header>
-<h2>Problem statement</h2>
-<p>MuJoCo has long provided finite differences for its native C simulator. To get automatic derivatives, one approach is to reimplement the physics in a framework such as JAX, as in MJX. Can we get the derivatives “for free” from the C code we already have?</p>
-<p>Enzyme generates derivative code at compile time. I’ll show how it works on a C function, then apply it to MuJoCo’s contact solver. This builds on our earlier work using the implicit function theorem (IFT) to make differentiation through MJX contacts more efficient. [<a href="https://enzyme.mit.edu/">Enzyme</a> · <a href="https://arxiv.org/abs/2607.24959">Our MJX paper</a> · <a href="https://implicit-layers-tutorial.org/implicit_functions/">Implicit differentiation tutorial by Zico Kolter, David Duvenaud and Matt Johnson</a>]</p>
+<p>MuJoCo has long offered finite differences for its native C simulator. Can we get automatic derivatives “for free” from the C code we already have? Enzyme does the differentiation in the compiler. For contact, we also need to tell it which equation MuJoCo solved. This builds on our earlier work differentiating the contact solver in MJX. <a href="https://enzyme.mit.edu/">Enzyme</a> · <a href="https://arxiv.org/abs/2607.24959">Our MJX paper</a> · <a href="https://implicit-layers-tutorial.org/implicit_functions/">Implicit differentiation tutorial</a></p>
 
 <h2>A C function we can differentiate by hand</h2>
 <p>Drop a ball from rest. Take upward as positive and use a 2 ms time step. In free fall its next vertical velocity is \(v_{\rm next}=v-9.81\,\Delta t\). Gravity subtracts the same amount from any initial velocity. If the ball starts 1 cm/s faster downwards, it is still 1 cm/s faster downwards after the step. So \(\partial v_{\rm next}/\partial v=1\).</p>
-<div class="algo-block"><pre><code>double next_velocity(double v) { return v - 9.81 * 0.002; }
+<div class="algo-block"><pre><code>extern int enzyme_dup;
+extern double __enzyme_fwddiff(void *, ...);
+
+double next_velocity(double v) { return v - 9.81 * 0.002; }
 
 double slope(double v) {
     return __enzyme_fwddiff((void *)next_velocity, enzyme_dup, v, 1.0);
@@ -77,35 +78,18 @@ L(\vec a;\vec\theta)=\tfrac12\|\vec a-\vec a_{\rm unc}\|_M^2+s(\vec y;\vec\theta
 \]</div>
 <p>For the ball there is one vertical joint and one floor normal, so \(J=1\). At the marked contact frame MuJoCo gives \(W=38\) and \(F_a=2+38=40\). We still solve the same IFT equation. For a robot we can assemble the contributions from whole constraint rows and reuse the factorisation across motor and state directions. The fixed-\(J\) argument above applies to \(F_a\). When the input changes the pose, we also differentiate the motion of the contact point, normal and Jacobian. [<a href="https://mujoco.readthedocs.io/en/stable/computation/index.html">MuJoCo’s constraint model</a>]</p>
 
-<h2 id="native-step">How this fits into <code>mj_step</code></h2>
-<p>Run <code>mj_step</code> once. MuJoCo solves for acceleration, stores it in <code>qacc</code>, and integrates the state. For the derivative, go back to the input state and supply that acceleration to the inverse constraint calculation. The pseudocode shows the forward step and the function we differentiate.</p>
-<div class="algo-block"><pre><code>theta = save_inputs(data)
-mj_step(model, data)
-a_star = copy(data.qacc)
+<h2 id="native-step">From acceleration to the next state</h2>
+<p>MuJoCo solves for acceleration, then integrates position and velocity. Write the integrator as \(\vec x_{\rm next}=G(\vec a^\star,\vec\theta)\). If we nudge an input, the next state changes directly through the integrator and indirectly through the acceleration. Adding them gives the derivative of the step.</p>
+<div class="equation">\[\delta\vec x_{\rm next}=G_\theta\,\delta\vec\theta+G_a\,\delta\vec a,\qquad F_a\,\delta\vec a=-F_\theta\,\delta\vec\theta.\]</div>
+<p>We compile the relevant C routines to LLVM bitcode and link them before running Enzyme, so a derivative can follow a call from one source file into another. MuJoCo stores floating-point forces and integer indices in a shared memory arena. The build makes those buffer types and sizes visible to Enzyme.</p>
+<p>At run time the backend uses MuJoCo’s solved acceleration and contact geometry. It checks the force balance, reuses the factorisation of \(F_a\) across input directions, and propagates the result through the integrator. The first derivatives are compiled ahead of time. I used AI to generate much of the implementation and its tests. <a href="https://github.com/Daniellayeghi/mujoco-enzyme/blob/6b16fac25bd86197b55fbc413847c087c7f12ffa/backend/api.cc">Native implementation</a> · <a href="https://github.com/Daniellayeghi/mujoco-enzyme/blob/6b16fac25bd86197b55fbc413847c087c7f12ffa/backend/replay.c">Differentiated physics routines</a></p>
 
-def replay(a, theta):
-    d = prepare_at_input_state(theta)
-    d.qacc[:] = a
-    mj_invConstraint(model, d)       # constraint forces for this trial a
-    mj_fwdAcceleration(model, d)     # assemble the smooth forces
-    F = mass_times(a, d) - d.qfrc_smooth - d.qfrc_constraint
-    return F, native_integrator(model, d)</code></pre></div>
-<p>Call the integrated output \(G\). For an input direction \(p\), first hold acceleration fixed. Enzyme returns the direct changes in force and next state. The linear solve then supplies the missing change in acceleration.</p>
-<div class="algo-block"><pre><code>dF, dG = enzyme_jvp(replay, at=(a_star, theta), along=(0, p))
-da = solve(F_a, -dF)
-dx_next = dG + G_a @ da</code></pre></div>
-<p>\(G_a\) tells us how the integrated state changes with the supplied acceleration. Ordinary IFT gets the acceleration columns of \(F\) and \(G\) by AD. Structured IFT fills supported blocks using the mass matrix, joint tree, constraint rows and integrator, and uses Enzyme for local geometry or remaining directions.</p>
-
-<h2>What we had to write</h2>
-<p><strong>Bitcode.</strong> A call from one MuJoCo C file can enter a function defined in another. We compile the relevant files to LLVM bitcode and link them so Enzyme can see the operations on both sides of the call.</p>
-<p><strong>Shared arena.</strong> MuJoCo stores temporary force arrays and integer contact indices in the same region of memory. We expose their types and allocation sizes so Enzyme can give the floating-point values the right derivative storage.</p>
-<p><strong>At run time.</strong> The native solver supplies the acceleration and contact pairs. The compiled derivative code recomputes their geometry, checks the force balance and local contact branch, and applies the IFT solve. I used AI to generate much of this implementation and its tests. The compiler runs when we build the library. [<a href="https://github.com/Daniellayeghi/mujoco-enzyme/tree/dde5eebd9ad0ff15b49e6bceca0044e23a92d4d2">MuJoCo Enzyme source</a>]</p>
-
-<h2 id="ball-benchmark">One derivative, three methods</h2>
-<p>Here is the actual drop. A positive velocity points upwards. The named input <code>v</code> lets us ask for the derivative of the next velocity with respect to the current one.</p>
+<h2 id="ball-benchmark">Checking the slope in MuJoCo</h2>
+<p>With the current package installed, pass the ordinary <code>mj_step</code> function and name the input explicitly. Here <code>wrt=data.qvel</code> asks for one column. Its two rows tell us how the next height and velocity respond to a change in the current velocity. The second row is the slope we calculated above. <a href="https://github.com/Daniellayeghi/mujoco-enzyme/blob/6b16fac25bd86197b55fbc413847c087c7f12ffa/docs/BUILD.md">Build and install</a></p>
 <div class="algo-block"><pre><code>import mujoco.ad
+import numpy as np
 
-m = mujoco.MjModel.from_xml_string("""&lt;mujoco&gt;
+model = mujoco.MjModel.from_xml_string("""&lt;mujoco&gt;
   &lt;option timestep=".002" integrator="Euler" gravity="0 0 -9.81"/&gt;
   &lt;worldbody&gt;
     &lt;geom type="plane" size="1 1 .1" condim="1"/&gt;
@@ -115,22 +99,14 @@ m = mujoco.MjModel.from_xml_string("""&lt;mujoco&gt;
   &lt;/worldbody&gt;
 &lt;/mujoco&gt;""")
 
-def next_velocity(sim, m, d, v):
-    d.qvel[0] = v
-    sim.mj_step(m, d)
-    return d.qvel[0]
-
 for frame in (50, 73):
-    d = mujoco.MjData(m)
-    mujoco.mj_step(m, d, nstep=frame)
-    slope = mujoco.ad.jvp(next_velocity, m, d,
-                          v=float(d.qvel[0]), wrt="v", tangent=1.)
-    print(float(slope))  # 1.0 in flight, 0.8 in contact</code></pre></div>
-<p>For timing, each method returned the whole \(2\times2\) Jacobian of one physics step with respect to height and velocity. The slope shown above is its bottom-right entry. MuJoCo’s <code>mjd_transitionFD</code> perturbed the state by \(10^{-6}\). All three methods agreed on that entry to within \(2\times10^{-10}\).</p>
-<div class="table-scroll" tabindex="0"><table><caption>One physics step, complete state Jacobian. Median time per call.</caption><thead><tr><th scope="col">Method</th><th scope="col">In flight</th><th scope="col">During contact</th></tr></thead><tbody><tr><th scope="row">IFT</th><td>272.3 µs</td><td>292.2 µs</td></tr><tr><th scope="row">Structured IFT</th><td>260.4 µs</td><td>284.2 µs</td></tr><tr><th scope="row">Forward FD</th><td>5.1 µs</td><td>8.0 µs</td></tr><tr><th scope="row">Centred FD</th><td>6.9 µs</td><td>11.3 µs</td></tr></tbody></table></div>
-<p>These are Python call times on one i7-8700 CPU core in double precision. Each is the median of 31 batches of 100 warmed calls. The AD interface snapshots the live model and data, including constructing a native model handle for the query. Stock FD operates on the supplied model and data. On this one-joint problem, finite differences were the quickest way to get the matrix. [<a href="media/ball-jacobians.json">Matrices and measurements</a>]</p>
-<p>Why does FD win on the ball? Its state has just two coordinates. Forward FD runs one nominal step and two inexpensive perturbed steps. In a separate profile at the contact frame, FD took 8 µs for the full matrix. Our live AD call took about 280 µs. Checking and packing the inputs, saving the model and creating the native handle accounted for about 177 µs. The native derivative query itself took about 43 µs. There is little work here over which to spread that setup cost.</p>
-<p>On 30 G1 states, the full matrix has 99 input columns. The same live API took 0.80 ms to return both state and control blocks, against 2.15 ms for forward FD. Asking for the 29 control columns alone took 0.57 ms with structured IFT and 0.48 ms with forward FD. The size of the requested derivative matters. [<a href="media/field-jacobians.json">Matched timings and setup profile</a>]</p>
+    data = mujoco.MjData(model)
+    mujoco.mj_step(model, data, nstep=frame)
+    Jv = mujoco.ad.jacobian(mujoco.mj_step, model, data, wrt=data.qvel)
+    A = np.empty((2, 2))
+    mujoco.mjd_transitionFD(model, data, 1e-6, False, A, None, None, None)
+    print(f"{data.time:.3f} s   AD {Jv[1, 0]:.3f}   FD {A[1, 1]:.3f}")</code></pre></div>
+<p>At 0.100 s both methods print <strong>1.000</strong>. At 0.146 s both print <strong>0.800</strong>. In this small example stock forward differences need just two perturbations for the entire state matrix. Setting up the native AD call costs more than those two steps. On a humanoid we need many more columns, and the cost of solving for contact changes as the feet land. <a href="tracking.html#contact-timings">See the G1 timings in Part 2</a>.</p>
 <nav class="parts" aria-label="Series navigation"><a href="../">Writing</a><a rel="next" href="tracking.html">Next · Tracking a motion with iLQR →</a></nav>
 </article></main>
   <footer class="folio"><a href="/">Daniel Layeghi</a><span data-theme-control></span></footer>

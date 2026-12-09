@@ -3,3 +3,9 @@
 .article-page :is(th, td) { padding: .35em .65em; border-bottom: 1px solid var(--rule); text-align: right; }
 .article-page th:first-child { text-align: left; }
 .article-page caption { text-align: left; padding-bottom: .6rem; }
+
+.article-page .contact-grid thead th:not(:first-child) { white-space: nowrap; }
+.article-page .contact-grid thead small { display: block; font-weight: normal; }
+@media (max-width: 480px) {
+  .article-page .contact-grid :is(th, td) { padding: .35em .4em; }
+}
