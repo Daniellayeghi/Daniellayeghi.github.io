@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="From a recorded pose to physical motor commands. A MuJoCo tracking controller and a frozen policy follow the same nine references.">
+  <meta name="description" content="Track a G1 high kick with iLQR. Compare automatic derivatives with MuJoCo finite differences across contact counts and in a complete tracking run.">
   <title>Tracking a motion with iLQR · Daniel Layeghi</title>
   <link rel="stylesheet" href="/css/site-common.css">
 
@@ -24,11 +24,9 @@
 <header class="title"><p class="meta"><a href="../">Writing</a> · MuJoCo derivatives · Part 2 of 2</p><h1>Tracking a motion with iLQR</h1></header>
 <p>The recorded high kick takes the right ankle of a Unitree G1 to 1.09 m. Send the recorded joint angles straight to the motors and the robot loses balance after 1.32 s. It reaches only 0.66 m. We already know the pose the robot should reach. Which motor commands will get it there?</p>
 
-<figure><video class="result-video" controls playsinline preload="metadata" width="1080" height="1080" poster="media/reference-overlay.jpg"><source src="media/reference-overlay.mp4" type="video/mp4"></video><figcaption>Nine physical rollouts, six seconds each. The blue outline is the recorded target at the same instant and location. The solid robot is driven by 29 joint servos. <a href="media/reference-overlay.mp4">Open video</a></figcaption></figure>
-
 <h2>What the controller is given</h2>
-<p>Each recording supplies a pelvis pose and joint angles over time. We put them in the G1 model’s joint order, sample poses at 50 Hz and compute reference velocities using MuJoCo’s position difference. This gives a target state \(\vec x_t^{\rm ref}\). The 29 recorded joint angles also give a first guess \(\vec u_t^{\rm ref}\) for the servo targets. No one supplies a motor command for the pelvis or tells the optimiser which foot to load.</p>
-<p>The kick, travelling jumps and floor recovery use the G1 retarget of LAFAN1. The Macarena and one-leg hops come from SONIC. The sports motions come from ASAP, and the Charleston and Bruce Lee pose from KungfuBot. For the 23-joint recordings we held the six wrist targets neutral. [<a href="https://huggingface.co/datasets/lvhaidong/LAFAN1_Retargeting_Dataset">LAFAN1 retarget</a> · <a href="https://github.com/NVlabs/GR00T-WholeBodyControl/tree/1e1ec4f5f27e6c3e03048f693bd7c60cce04afda/gear_sonic_deploy/reference/example">SONIC</a> · <a href="https://agile.human2humanoid.com/">ASAP</a> · <a href="https://github.com/TeleHuman/PBHC/tree/ffac5cded61fe78b39b051f09ac2ed0f6a1ccea0/example/motion_data">KungfuBot</a>]</p>
+<p>The recording gives us a pelvis pose and 29 joint angles at each frame. We put the joints in MuJoCo order, resample the poses at 50 Hz and compute reference velocities with <code>mj_differentiatePos</code>. The joint angles also give us a first guess for the motor commands. The pelvis is unactuated.</p>
+<p>The physics step is 5 ms. The controller issues a joint-position command every 20 ms, so the same command acts for four consecutive physics steps. At each replan it looks ahead 24 commands (0.48 s), runs up to five iLQR iterations and executes the first six commands (0.12 s). The unused commands initialise the next plan.</p>
 
 <h2>The tracking problem</h2>
 <p>Let \(\vec x_t=(\vec q_t,\vec v_t)\) and let \(\vec u_t\) be a vector of servo target angles. Write \(\vec e_t=\vec x_t\ominus\vec x_t^{\rm ref}\) for the state error. We subtract joint velocities directly. For the pelvis orientation we use the three-component rotation that takes the reference orientation to the current one. Subtracting the four quaternion entries would give the wrong error.</p>
@@ -40,7 +38,7 @@
 \end{aligned}
 \]</div>
 <p>Starting at the measured \(\vec x_0\), minimise \(\ell_T+\sum_{t=0}^{T-1}\ell_t\) subject to \(\vec x_{t+1}=\vec f(\vec x_t,\vec u_t)\) and the motor-command bounds. Here \(\vec f\) runs four 5 ms MuJoCo steps with the same command. The servo force limits, gravity and contact all act during those steps. Moving a command away from the recording costs a little. Falling away from the reference costs much more.</p>
-<details><summary>Weights used for all nine motions</summary><p>In the cost above, \(\|\vec e\|_W^2=\vec e^\top W\vec e\). The diagonal of \(W\) weights pelvis translation by 120, pelvis rotation by 50, joint positions by 1, root velocities by 0.12 and joint velocities by 0.008. \(R=0.02I\). We use the same state cost at the terminal frame.</p></details>
+<details><summary>Tracking weights</summary><p>In the cost above, \(\|\vec e\|_W^2=\vec e^\top W\vec e\). The diagonal of \(W\) weights pelvis translation by 120, pelvis rotation by 50, joint positions by 1, root velocities by 0.12 and joint velocities by 0.008. \(R=0.02I\). We use the same state cost at the terminal frame.</p></details>
 
 <h2>One iLQR iteration</h2>
 <p>The iterative linear quadratic regulator (iLQR) solves a sequence of local control problems. Roll out the current commands. At each state on that rollout, ask two questions. How does the next state move if I change this command? How much would that change cost?</p>
@@ -50,52 +48,69 @@ A_t=\frac{\partial\vec f}{\partial\vec x_t},\quad
 B_t=\frac{\partial\vec f}{\partial\vec u_t}.
 \]</div>
 <p>The G1 has 35 velocity coordinates and 29 commands. Its state therefore has 70 tangent coordinates, comprising 35 position directions and 35 velocities. Its stored position has one extra entry because a unit quaternion uses four numbers to represent three rotation directions.</p>
-<p>Start with an ordinary <code>MjModel</code> and <code>MjData</code>. The state at this instant is fixed. To ask how the next state changes with the motor commands, pass <code>d.ctrl</code> as the input to differentiate. The result is the control Jacobian \(B\) for one 5 ms step.</p>
-<div class="algo-block"><pre><code>import copy
+<h3>A derivative for one held command</h3>
+<p>First generate the six-second high kick with the installed tracker. Building the wheel requires access to the source repository. The output contains the executed robot states, motor commands and reference poses. <a href="https://github.com/Daniellayeghi/mujoco-enzyme/blob/6b16fac25bd86197b55fbc413847c087c7f12ffa/docs/BUILD.md">Build the wheel</a> · <a href="https://github.com/Daniellayeghi/mujoco-enzyme/blob/6b16fac25bd86197b55fbc413847c087c7f12ffa/examples/ilqr/README.md">Tracking example</a></p>
+<div class="algo-block"><pre><code>curl -fL -o kick.csv https://huggingface.co/datasets/lvhaidong/LAFAN1_Retargeting_Dataset/resolve/ce1572906efe6157840e8474d5a0d7aa87481e74/g1/fightAndSports1_subject4.csv
+OPENBLAS_NUM_THREADS=1 python -m mujoco.ad.examples.ilqr.tracking kick.csv --output kick.npz</code></pre></div>
+<p>Take one saved state from the kick. Both derivative methods will start there and use the same motor command.</p>
+<div class="algo-block"><pre><code>from pathlib import Path
 import numpy as np
 import mujoco.ad
+from mujoco.ad.examples.ilqr import tracking
 
-d = copy.copy(data)
-d.ctrl[:] = u
-B_step = mujoco.ad.jacobian(mujoco.mj_step, model, d, wrt=d.ctrl)</code></pre></div>
-<p>Use <code>wrt="state"</code> for \(A\). The output is always expressed in next-state tangent coordinates. Selecting the input chooses which columns the native backend computes. Both requests use the same structured contact derivative.</p>
-<p>Our controller needs both matrices, so it requests them together in one call. For the 20 ms interval, hold the same command for four physics steps and apply the chain rule.</p>
-<div class="algo-block"><pre><code>nx = 2 * model.nv + model.na
-A, B = np.eye(nx), np.zeros((nx, model.nu))
-for _ in range(4):
-    Fx, Fu = mujoco.ad.jacobian(mujoco.mj_step, model, d,
-                                wrt=("state", d.ctrl))
-    A, B = Fx @ A, Fx @ B + Fu
-    mujoco.mj_step(model, d)</code></pre></div>
-<p>The Jacobian query leaves <code>d</code> at the nominal input. Each <code>mj_step</code> then advances it to the next linearisation point. The \(+F_u\) appears four times because the command acts at every substep. [<a href="https://github.com/Daniellayeghi/mujoco-enzyme/blob/a6edf41b6cf6104a6639973e08f8917faf7c3adf/examples/g1_tracking.py#L72-L89">Working G1 example</a>]</p>
-<details><summary>Check one motor with a JVP</summary>
-<p>For the first motor, seed its input direction with one and the rest with zero. Differentiate the ordinary four-step function below. Its output is velocity, so the result is the 35 velocity rows of the first column of \(B\).</p>
-<div class="algo-block"><pre><code>def velocities(sim, model, d, u):
+model = mujoco.MjModel.from_xml_path(str(Path(tracking.__file__).with_name("scene.xml")))
+with np.load("kick.npz") as run:
+    frame = 126
+    state = run["states"][frame]
+    u = run["controls"][frame]
+    goal = run["reference"][frame]</code></pre></div>
+<p>For one physics step, let \(F\) be the derivative of the next state with respect to the current state and \(G\) its derivative with respect to the current command. Stock <code>mjd_transitionFD</code> computes both matrices by perturbing the inputs to one step. Our AD call requests the position, velocity, activation and control columns of that same step. The G1 has no activation state, so its activation block has zero columns.</p>
+<div class="algo-block"><pre><code>def interval_jacobian(model, state, u, steps, method):
+    d = mujoco.MjData(model)
+    d.qpos[:], d.qvel[:], d.act[:] = np.split(state, [model.nq, model.nq + model.nv])
     d.ctrl[:] = u
-    sim.mj_step(model, d, nstep=4)
-    return d.qvel
+    nx = 2 * model.nv + model.na
+    A, B = np.eye(nx), np.zeros((nx, model.nu))
 
-du = np.zeros(model.nu)
-du[0] = 1.
-column = mujoco.ad.jvp(velocities, model, data,
-                      u=u, wrt="u", tangent=du)
-np.testing.assert_allclose(column, B[model.nv:2*model.nv, 0],
-                           rtol=1e-8, atol=1e-10)</code></pre></div></details>
+    for _ in range(steps):
+        if method == "ad":
+            Jq, Jv, Ja, G = mujoco.ad.jacobian(
+                mujoco.mj_step, model, d, wrt=(d.qpos, d.qvel, d.act, d.ctrl)
+            )
+            F = np.hstack((Jq, Jv, Ja))
+        elif method == "fd-forward":
+            F, G = np.empty_like(A), np.empty_like(B)
+            mujoco.mjd_transitionFD(model, d, 1e-6, False, F, G, None, None)
+        else:
+            raise ValueError(method)
+        A, B = F @ A, F @ B + G
+        mujoco.mj_step(model, d)
+    return A, B
 
+A, B = interval_jacobian(model, state, u, 4, "ad")
+A_fd, B_fd = interval_jacobian(model, state, u, 4, "fd-forward")</code></pre></div>
+<p>The last line of the loop advances the robot by 5 ms. The next derivative is evaluated at the pose the robot reached. To see where <code>F @ B + G</code> comes from, change the ankle command by a small amount. At step two that command has already changed the starting pose through step one. The term \(FB\) carries that effect forward. The term \(G\) adds the effect of applying the same changed command again. Both methods use this chain rule. After four updates \(B\) describes the whole 20 ms movement.</p>
+<p>Each predicted control interval starts with fresh data at its specified physical state, as in the example. Within the interval, consecutive steps carry MuJoCo’s contact-solver acceleration guess. The plant executing the plan keeps its data across all commands. <a href="https://github.com/Daniellayeghi/mujoco-enzyme/blob/6b16fac25bd86197b55fbc413847c087c7f12ffa/examples/ilqr/tracking.py#L117-L141">Controller implementation</a></p>
 <h3>The cost derivatives</h3>
 <p>At a nominal frame on the G1, compute the position error in MuJoCo’s tangent coordinates and subtract the reference velocity. The Jacobian \(E\) of this error is the identity except for the pelvis rotation block. MuJoCo supplies that \(3\times3\) derivative through <code>mjd_subQuat</code>.</p>
-<div class="algo-block"><pre><code>dq = np.empty(model.nv)
-mujoco.mj_differentiatePos(model, dq, 1., q_ref, data.qpos)
-e = np.r_[dq, data.qvel - v_ref]
+<div class="algo-block"><pre><code>nx = 2 * model.nv + model.na
+q, v = state[:model.nq], state[model.nq:]
+q_ref, v_ref = goal[:model.nq], goal[model.nq:]
+dq = np.empty(model.nv)
+mujoco.mj_differentiatePos(model, dq, 1., q_ref, q)
+e = np.r_[dq, v - v_ref]
 
 E = np.eye(nx)
 rotation = np.empty((3, 3))
-mujoco.mjd_subQuat(data.qpos[3:7], q_ref[3:7], rotation, None)
+mujoco.mjd_subQuat(q[3:7], q_ref[3:7], rotation, None)
 E[3:6, 3:6] = rotation
 
-lx  = E.T @ (weights * e)
+weights = np.repeat([120., 50., 1., .12, .008], [3, 3, 29, 6, 29])
+R = .02 * np.eye(model.nu)
+u_ref = q_ref[model.jnt_qposadr[model.actuator_trnid[:, 0]]]
+lx = E.T @ (weights * e)
 lxx = (E.T * weights) @ E
-lu  = R @ (u - u_ref)
+lu = (u - u_ref) @ R
 luu = R</code></pre></div>
 <p><code>weights</code> is the diagonal of \(W\). The state gradient is exact. <code>lxx</code> is the Gauss–Newton approximation to the state Hessian. The input gradient and Hessian are exact because the motor cost is quadratic. There is no mixed state–control term in this running cost.</p>
 <p>Now run the Bellman recursion backwards. Write \(v'\) for the value at the next state. At time \(t\), a change in the motor command has an immediate cost and a future cost through \(B_t\). The two terms we need for the feedforward update are</p>
@@ -105,29 +120,42 @@ luu = R</code></pre></div>
 Q_{uu,t} &amp;= R+B_t^\top v'_{xx} B_t .
 \end{aligned}
 \]</div>
-<p>For a free motor, solving the local quadratic gives a feedforward correction \(\vec k_t\) and feedback \(K_t\) on the state displacement. For an unconstrained block with positive definite curvature these satisfy \(Q_{uu,t}\vec k_t=-\nabla_{\vec u}Q_t\) and \(Q_{uu,t}K_t=-Q_{ux,t}\). Our solver damps the control block and accounts for motors at a bound. In a forward rollout it tries \(\vec u_t+\alpha\vec k_t+K_t\,\delta\vec x_t\), and checks the actual change in cost. No second derivative of the dynamics is required. [<a href="../tour-of-optimal-control/pmp-ddp.html">The full backward pass in the Tour</a> · <a href="https://github.com/Daniellayeghi/mujoco-enzyme/blob/dde5eebd9ad0ff15b49e6bceca0044e23a92d4d2/clients/ilqr.py">iLQR implementation</a>]</p>
+<p>For a free motor, solving the local quadratic gives a feedforward correction \(\vec k_t\) and feedback \(K_t\) on the state displacement. For an unconstrained block with positive definite curvature these satisfy \(Q_{uu,t}\vec k_t=-\nabla_{\vec u}Q_t\) and \(Q_{uu,t}K_t=-Q_{ux,t}\). Our solver damps the control block and accounts for motors at a bound. In a forward rollout it tries \(\vec u_t+\alpha\vec k_t+K_t\,\delta\vec x_t\), and checks the actual change in cost. No second derivative of the dynamics is required. [<a href="../tour-of-optimal-control/pmp-ddp.html">The full backward pass in the Tour</a> · <a href="https://github.com/Daniellayeghi/mujoco-enzyme/blob/6b16fac25bd86197b55fbc413847c087c7f12ffa/examples/ilqr/solver.py">iLQR implementation</a>]</p>
 
-<h2>How much of the plan do we execute?</h2>
-<p>In model predictive control (MPC), we use only the beginning of each plan. We plan 24 commands (0.48 s), execute the first six (0.12 s), then solve again from the state MuJoCo actually reached. The unused commands initialise the next solve. Each solve gets up to five iLQR iterations. In the archived rollout shown in the video, the high kick reaches 1.01 m. Over its six seconds, the mean body-position error was 3.53 cm. Structured derivatives took 40.1 s to compute the whole rollout on one CPU core. MuJoCo forward differences gave 3.56 cm in 85.9 s. The videos play at the recorded speed. In a fresh run with the live-state code above, AD reached 1.02 m with 4.27 cm mean body-position error. Forward FD gave 3.53 cm. Both reruns stayed inside the tracking threshold.</p>
+<h2 id="contact-timings">How much time do the derivatives save?</h2>
+<p>We took states from the G1 high-kick planner and timed the loop above for one, two, three and four steps. Each row uses the same states and held commands in all four columns. We count a contact point as active when it has a solver constraint row. We verified this for every counted point at all four steps. Some of those points carried zero normal force. A value of 3× means stock forward FD took three times as long as AD.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Contact timing results"><table class="contact-grid"><caption>G1 dynamics Jacobian speedup. Each entry is FD time divided by AD time.</caption><thead><tr><th scope="col">Active contact points</th>
+<th scope="col">1 step<small>5 ms</small></th>
+<th scope="col">2 steps<small>10 ms</small></th>
+<th scope="col">3 steps<small>15 ms</small></th>
+<th scope="col">4 steps<small>20 ms</small></th>
+</tr></thead><tbody>
+<tr><th scope="row">0</th><td>1.28×</td><td>1.28×</td><td>1.26×</td><td>1.28×</td></tr>
+<tr><th scope="row">1</th><td>1.80×</td><td>1.87×</td><td>1.92×</td><td>1.93×</td></tr>
+<tr><th scope="row">2</th><td>2.12×</td><td>1.96×</td><td>1.92×</td><td>1.90×</td></tr>
+<tr><th scope="row">4</th><td>2.08×</td><td>2.00×</td><td>1.99×</td><td>2.01×</td></tr>
+<tr><th scope="row">8</th><td>3.13×</td><td>3.09×</td><td>2.92×</td><td>2.90×</td></tr>
+<tr><th scope="row">16</th><td>4.67×</td><td>4.07×</td><td>3.65×</td><td>3.34×</td></tr>
+<tr><th scope="row">21</th><td>5.30×</td><td>4.97×</td><td>4.74×</td><td>4.51×</td></tr>
+</tbody></table></div>
+<p>Read down the first column. A single step took 0.80 ms with AD and 1.03 ms with FD in flight. At 21 contacts it took 1.24 ms with AD and 6.59 ms with FD. With 99 input columns, FD has many perturbed steps to evaluate. AD shares the factorisation of the contact equations across those columns.</p>
+<p>Now read across the eight-contact row. For one step AD saved about 2 ms (0.98 vs 3.07 ms). For four it saved about 7 ms (3.76 vs 10.89 ms). Both methods do more work as the interval gets longer. The ratio stays around 3×.</p>
+<details><summary>How we timed the table</summary><p>On one i7-8700 CPU core in double precision, we used 130 initial states across 19 contact counts. Each state kept the same contact pairs across four steps. Each group had four to eight states from distinct replans. After two warmups, we interleaved seven timings per method at each step count. Each cell divides median FD time by median AD time, taking each state’s median first. Both methods include the nominal physics steps and matrix products.</p><p>One of 520 state/length comparisons exceeded 1% relative matrix disagreement. It was a 14-contact state where a finite perturbation crossed a contact branch. A centred difference through the entire interval at a smaller perturbation of \(10^{-8}\) agreed with AD to about \(10^{-7}\) relative. <a href="media/g1-contact-timings.csv">Times and numerical errors for all 19 contact counts</a> · <a href="media/g1-timing-method.json">Method and full-run measurements</a></p></details>
+<h2>Time for the complete high kick</h2>
+<p>Both controllers executed 300 commands and replanned 50 times. Each computed 5,820 four-step Jacobians. Across two timed runs per method, median time spent computing derivatives was <strong>31.1 s with AD and 59.2 s with FD</strong>. FD spent 83% of its total time computing Jacobians. Trying controls, evaluating costs, running the backward pass and executing the plan took another 13.7 s with AD and 12.0 s with FD.</p>
+<p>The whole six-second kick therefore took <strong>44.8 s with AD and 71.2 s with FD</strong>, a <strong>1.59× speedup</strong>. The two optimisations can choose different commands. Mean body-position error was 4.27 cm with AD and 3.53 cm with FD. The right ankle reached 1.02 m in the AD run. To run the FD comparison, add <code>--jacobian fd-forward --output kick-fd.npz</code> to the tracking command.</p>
 
-<h2>How does a learned tracker do?</h2>
-<p>SuperMimic trains a policy by differentiating through a learned dynamics model. At deployment the policy takes the robot state and a motion reference and returns motor commands. We could run a frozen <strong>third-party reproduction</strong> trained by Pantelis Manouselis on 40 LAFAN1 clips. The authors’ own browser demo has separate evaluation restrictions. The comparison below uses Manouselis’s checkpoint 40,000 throughout. [<a href="https://supermimic.github.io/">SuperMimic</a> · <a href="https://supermimic.github.io/demo/LICENSE.html">Demo terms</a> · <a href="https://huggingface.co/pantelismanouselis/g1-supermimic-lafan1/tree/d4f7d34170ef9183222257309f56e05f5e73ddb2">Reproduction and weights</a>]</p>
-<figure><video class="result-video" controls playsinline preload="metadata" width="720" height="422" poster="media/policy-and-mpc.jpg"><source src="media/policy-and-mpc.mp4" type="video/mp4"></video><figcaption>Left: MPC. Right: the frozen reproduction. Both panels use the same camera and the same target in blue. Each motion gets six seconds on screen. <a href="media/policy-and-mpc.mp4">Open comparison video</a></figcaption></figure>
-<p>Both controllers start at the same pose and velocity and execute in the same native MuJoCo 4.1 scene. The policy uses its published normalisers, ten observation frames and ten future reference frames (0.20 s). MPC sees up to 0.48 s and solves again. This is a transfer test for the policy in our plant. Its release evaluation used MuJoCo-Warp. We ran policy inference in float32 on the CPU.</p>
-<p><strong>On the six-second travelling jumps, the policy missed the recorded body positions by 7.93 cm on average. MPC missed by 2.55 cm.</strong> At each of the 301 frames we measure the 3D distance from each of the robot’s 30 body origins to its target in world coordinates. We average those distances, in centimetres, over all bodies and frames. Landing in the wrong place counts even if the joint angles look right. This world-space error is our tracking score for every clip.</p>
-<details><summary>World-space tracking scores for all nine motions</summary><p>We use the original 6–8 s trial in every row, including frames after a threshold crossing. MPC observes the simulated world position and penalises its error directly. The policy receives joint observations and relative motion commands.</p><div class="table-scroll" tabindex="0"><table><caption>Mean world-space body-position error in centimetres.</caption><thead><tr><th scope="col">Motion</th><th scope="col">MPC</th><th scope="col">Policy</th></tr></thead><tbody>
-<tr><th scope="row">High kick</th><td>3.53</td><td>10.96</td></tr>
-<tr><th scope="row">Macarena</th><td>0.72</td><td>4.69</td></tr>
-<tr><th scope="row">Tiger Woods tribute</th><td>3.59</td><td>36.05</td></tr>
-<tr><th scope="row">One-leg hops</th><td>4.98</td><td>80.33</td></tr>
-<tr><th scope="row">Floor recovery</th><td>4.02</td><td>11.08</td></tr>
-<tr><th scope="row">Traveling jumps</th><td>2.55</td><td>7.93</td></tr>
-<tr><th scope="row">Charleston</th><td>1.64</td><td>14.75</td></tr>
-<tr><th scope="row">Ronaldo celebration</th><td>7.01</td><td>50.60</td></tr>
-<tr><th scope="row">Bruce Lee pose</th><td>5.68</td><td>51.78</td></tr>
-</tbody></table></div><p><a href="media/scores.json">Download full-precision results</a>. The failure criterion is a pelvis height error above 0.25 m or an absolute difference above 0.8 in the vertical component of the pelvis’s up axis.</p></details>
-<p>The high-kick, travelling-jump and floor-recovery recordings match files in this checkpoint’s training manifest by hash. The Macarena and one-leg hops are separate SONIC recordings outside its declared LAFAN1 training set. The Charleston is derived from a LAFAN1 dance in the manifest. A different filename alone would have been a poor way to call it unseen. ASAP’s two sports recordings and the Wushu source for the Bruce Lee pose also come from outside the declared library. This establishes which recordings were held out of this checkpoint’s training. It says little about whether the policy has practised similar movements.</p>
-<p>All nine MPC excerpts stayed inside the pelvis tracking threshold. The reproduction crossed it on the Ronaldo celebration at 2.52 s. For that clip, we shifted the whole target down 1.92 cm to register the source floor with our model and gave both controllers the adjusted target. We selected the montage for successful MPC tracking before running the policy. Each score is one deterministic rollout. MPC can use a new reference immediately and pays for optimisation at each replan. The trained controller pays for a forward pass at each command.</p>
+<h2 id="policy">How does a learned tracker do?</h2>
+<p>We also ran Pantelis Manouselis’s frozen third-party SuperMimic reproduction, checkpoint 40,000. Its training used a learned dynamics model and 40 LAFAN1 recordings. We ran both controllers on the same native MuJoCo plant, starting from the same pose and velocity. The policy gets its released observations and 0.20 s of future reference. MPC gets the simulated world position and 0.48 s of reference. <a href="https://supermimic.github.io/">SuperMimic</a> · <a href="https://huggingface.co/pantelismanouselis/g1-supermimic-lafan1/tree/d4f7d34170ef9183222257309f56e05f5e73ddb2">Checkpoint and training manifest</a></p>
+<figure><video class="result-video" controls playsinline preload="metadata" width="720" height="422" poster="media/g1-tracking.jpg"><source src="media/g1-tracking.mp4" type="video/mp4"></video><figcaption>iLQR on the left, the frozen policy on the right. The blue outline is the recorded target. Each excerpt lasts six seconds. <a href="media/g1-tracking.mp4">Open video</a></figcaption></figure>
+<p>The high-kick recording appears in the checkpoint’s training manifest. The Macarena and one-leg hops are SONIC recordings outside that set. At every frame, we measure the 3D distance between each of the 30 body origins and its reference position in world coordinates. We average over all bodies and the full trial, including any drift.</p>
+<div class="table-scroll" tabindex="0"><table><caption>Mean world-space body-position error (cm).</caption><thead><tr><th scope="col">Recording</th><th scope="col">iLQR with AD</th><th scope="col">Frozen policy</th></tr></thead><tbody>
+<tr><th scope="row">High kick · 6 s</th><td>4.27</td><td>10.96</td></tr>
+<tr><th scope="row">Macarena · 8 s</th><td>0.72</td><td>4.69</td></tr>
+<tr><th scope="row">One-leg hops · 7 s</th><td>2.46</td><td>80.33</td></tr>
+</tbody></table></div>
+<p>These are selected recordings. Each score comes from one deterministic execution. The frozen policy runs in CPU float32 and its original simulation environment used Newton/MuJoCo-Warp. <a href="https://github.com/Daniellayeghi/mujoco-enzyme/blob/6b16fac25bd86197b55fbc413847c087c7f12ffa/examples/ilqr/README.md">Run the held-out recordings</a> · <a href="https://github.com/Daniellayeghi/mujoco-enzyme/blob/6b16fac25bd86197b55fbc413847c087c7f12ffa/docs/REPLAY_POLICY.md">Replay the checkpoint</a></p>
+<details><summary>The earlier nine-motion comparison</summary><p>The original comparison used an earlier planner. Across the six-second travelling jumps it recorded 2.55 cm for MPC and 7.93 cm for the policy under the same world-space metric. Its high kick scored 3.53 cm using AD. We chose the nine excerpts for successful MPC tracking before running the policy. <a href="media/reference-overlay.mp4">Nine-motion grid</a> · <a href="media/policy-and-mpc.mp4">Side by side</a> · <a href="media/scores.json">Original scores for all nine</a></p></details>
 <nav class="parts" aria-label="Series navigation"><a rel="prev" href="index.html">← How to differentiate a MuJoCo step</a><a href="../">Writing</a></nav>
 </article></main>
   <footer class="folio"><a href="/">Daniel Layeghi</a><span data-theme-control></span></footer>
