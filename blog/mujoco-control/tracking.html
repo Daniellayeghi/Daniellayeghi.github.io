@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="/css/notebook.css">
   <script src="/js/theme-toggle.js"></script>
   <link rel="stylesheet" href="/css/article.css">
-  <script defer src="/js/article-math.js"></script>
+  <script defer src="/js/article-math.js" data-scroll-equations></script>
   <script defer src="https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-chtml.js"></script>
   <link rel="stylesheet" href="tracking.css">
 </head>
@@ -21,11 +21,11 @@
     <nav aria-label="Primary"><a href="/blog/">Writing</a> <a href="/papers/">Papers</a> <a href="/projects/">Projects</a></nav>
   </header>
   <main id="main"><article class="article-page">
-<header class="title"><p class="meta"><a href="../">Writing</a> · MuJoCo derivatives · Part 2 of 2</p><h1>Tracking a motion with iLQR</h1></header>
-<p>The recorded high kick takes the right ankle of a Unitree G1 to 1.09 m. Send the recorded joint angles straight to the motors and the robot loses balance after 1.32 s. It reaches only 0.66 m. We already know the pose the robot should reach. Which motor commands will get it there?</p>
+<header class="title"><p class="meta"><a href="./">Differentiating MuJoCo</a> · Part 2 of 2</p><h1>Tracking a motion with iLQR</h1></header>
+<p>We use iLQR and the <a href="derivatives.html">automatic derivatives we built for MuJoCo</a> to make a Unitree G1 follow recorded motions. We compare its tracking accuracy with a pretrained SuperMimic controller on the same robot and recordings. We also compare how long iLQR takes with automatic derivatives and with MuJoCo’s finite differences.</p>
 
 <h2>What the controller is given</h2>
-<p>The recording gives us a pelvis pose and 29 joint angles at each frame. We put the joints in MuJoCo order, resample the poses at 50 Hz and compute reference velocities with <code>mj_differentiatePos</code>. The joint angles also give us a first guess for the motor commands. The pelvis is unactuated.</p>
+<p>Each frame of the <a href="https://huggingface.co/datasets/lvhaidong/LAFAN1_Retargeting_Dataset/blob/ce1572906efe6157840e8474d5a0d7aa87481e74/g1/fightAndSports1_subject4.csv">retargeted high-kick recording</a> already contains the pelvis position, pelvis orientation and 29 G1 joint angles. We resample those poses from 30 to 50 Hz and compute reference velocities with <code>mj_differentiatePos</code>. Both controllers track this reference independently. iLQR uses the recorded angles as its initial guess for the 29 motor commands. The pelvis is unactuated.</p>
 <p>The physics step is 5 ms. The controller issues a joint-position command every 20 ms, so the same command acts for four consecutive physics steps. At each replan it looks ahead 24 commands (0.48 s), runs up to five iLQR iterations and executes the first six commands (0.12 s). The unused commands initialise the next plan.</p>
 
 <h2>The tracking problem</h2>
@@ -49,16 +49,14 @@ B_t=\frac{\partial\vec f}{\partial\vec u_t}.
 \]</div>
 <p>The G1 has 35 velocity coordinates and 29 commands. Its state therefore has 70 tangent coordinates, comprising 35 position directions and 35 velocities. Its stored position has one extra entry because a unit quaternion uses four numbers to represent three rotation directions.</p>
 <h3>A derivative for one held command</h3>
-<p>First generate the six-second high kick with the installed tracker. Building the wheel requires access to the source repository. The output contains the executed robot states, motor commands and reference poses. <a href="https://github.com/Daniellayeghi/mujoco-enzyme/blob/6b16fac25bd86197b55fbc413847c087c7f12ffa/docs/BUILD.md">Build the wheel</a> · <a href="https://github.com/Daniellayeghi/mujoco-enzyme/blob/6b16fac25bd86197b55fbc413847c087c7f12ffa/examples/ilqr/README.md">Tracking example</a></p>
+<p>From the root of the <code>mujoco-enzyme</code> checkout, run the example on the six-second high kick after installing the wheel. It saves the reference from the recording, the states reached by iLQR and the commands iLQR sent to the motors. <a href="https://github.com/Daniellayeghi/mujoco-enzyme/blob/6b16fac25bd86197b55fbc413847c087c7f12ffa/docs/BUILD.md">Build the wheel</a> · <a href="https://github.com/Daniellayeghi/mujoco-enzyme/blob/6b16fac25bd86197b55fbc413847c087c7f12ffa/examples/ilqr/README.md">Tracking example</a></p>
 <div class="algo-block"><pre><code>curl -fL -o kick.csv https://huggingface.co/datasets/lvhaidong/LAFAN1_Retargeting_Dataset/resolve/ce1572906efe6157840e8474d5a0d7aa87481e74/g1/fightAndSports1_subject4.csv
-OPENBLAS_NUM_THREADS=1 python -m mujoco.ad.examples.ilqr.tracking kick.csv --output kick.npz</code></pre></div>
+OPENBLAS_NUM_THREADS=1 python -m examples.ilqr.tracking kick.csv --output kick.npz</code></pre></div>
 <p>Take one saved state from the kick. Both derivative methods will start there and use the same motor command.</p>
-<div class="algo-block"><pre><code>from pathlib import Path
+<div class="algo-block"><pre><code>import mujoco.ad
 import numpy as np
-import mujoco.ad
-from mujoco.ad.examples.ilqr import tracking
 
-model = mujoco.MjModel.from_xml_path(str(Path(tracking.__file__).with_name("scene.xml")))
+model = mujoco.MjModel.from_xml_path("examples/ilqr/scene.xml")
 with np.load("kick.npz") as run:
     frame = 126
     state = run["states"][frame]
@@ -89,7 +87,7 @@ with np.load("kick.npz") as run:
 
 A, B = interval_jacobian(model, state, u, 4, "ad")
 A_fd, B_fd = interval_jacobian(model, state, u, 4, "fd-forward")</code></pre></div>
-<p>The last line of the loop advances the robot by 5 ms. The next derivative is evaluated at the pose the robot reached. To see where <code>F @ B + G</code> comes from, change the ankle command by a small amount. At step two that command has already changed the starting pose through step one. The term \(FB\) carries that effect forward. The term \(G\) adds the effect of applying the same changed command again. Both methods use this chain rule. After four updates \(B\) describes the whole 20 ms movement.</p>
+<p>The last line of the loop advances the robot by 5 ms. The next derivative is evaluated at the pose the robot reached.</p>
 <p>Each predicted control interval starts with fresh data at its specified physical state, as in the example. Within the interval, consecutive steps carry MuJoCo’s contact-solver acceleration guess. The plant executing the plan keeps its data across all commands. <a href="https://github.com/Daniellayeghi/mujoco-enzyme/blob/6b16fac25bd86197b55fbc413847c087c7f12ffa/examples/ilqr/tracking.py#L117-L141">Controller implementation</a></p>
 <h3>The cost derivatives</h3>
 <p>At a nominal frame on the G1, compute the position error in MuJoCo’s tangent coordinates and subtract the reference velocity. The Jacobian \(E\) of this error is the identity except for the pelvis rotation block. MuJoCo supplies that \(3\times3\) derivative through <code>mjd_subQuat</code>.</p>
@@ -147,7 +145,6 @@ Q_{uu,t} &amp;= R+B_t^\top v'_{xx} B_t .
 
 <h2 id="policy">How does a learned tracker do?</h2>
 <p>We also ran Pantelis Manouselis’s frozen third-party SuperMimic reproduction, checkpoint 40,000. Its training used a learned dynamics model and 40 LAFAN1 recordings. We ran both controllers on the same native MuJoCo plant, starting from the same pose and velocity. The policy gets its released observations and 0.20 s of future reference. MPC gets the simulated world position and 0.48 s of reference. <a href="https://supermimic.github.io/">SuperMimic</a> · <a href="https://huggingface.co/pantelismanouselis/g1-supermimic-lafan1/tree/d4f7d34170ef9183222257309f56e05f5e73ddb2">Checkpoint and training manifest</a></p>
-<figure><video class="result-video" controls playsinline preload="metadata" width="720" height="422" poster="media/g1-tracking.jpg"><source src="media/g1-tracking.mp4" type="video/mp4"></video><figcaption>iLQR on the left, the frozen policy on the right. The blue outline is the recorded target. Each excerpt lasts six seconds. <a href="media/g1-tracking.mp4">Open video</a></figcaption></figure>
 <p>The high-kick recording appears in the checkpoint’s training manifest. The Macarena and one-leg hops are SONIC recordings outside that set. At every frame, we measure the 3D distance between each of the 30 body origins and its reference position in world coordinates. We average over all bodies and the full trial, including any drift.</p>
 <div class="table-scroll" tabindex="0"><table><caption>Mean world-space body-position error (cm).</caption><thead><tr><th scope="col">Recording</th><th scope="col">iLQR with AD</th><th scope="col">Frozen policy</th></tr></thead><tbody>
 <tr><th scope="row">High kick · 6 s</th><td>4.27</td><td>10.96</td></tr>
@@ -155,8 +152,13 @@ Q_{uu,t} &amp;= R+B_t^\top v'_{xx} B_t .
 <tr><th scope="row">One-leg hops · 7 s</th><td>2.46</td><td>80.33</td></tr>
 </tbody></table></div>
 <p>These are selected recordings. Each score comes from one deterministic execution. The frozen policy runs in CPU float32 and its original simulation environment used Newton/MuJoCo-Warp. <a href="https://github.com/Daniellayeghi/mujoco-enzyme/blob/6b16fac25bd86197b55fbc413847c087c7f12ffa/examples/ilqr/README.md">Run the held-out recordings</a> · <a href="https://github.com/Daniellayeghi/mujoco-enzyme/blob/6b16fac25bd86197b55fbc413847c087c7f12ffa/docs/REPLAY_POLICY.md">Replay the checkpoint</a></p>
-<details><summary>The earlier nine-motion comparison</summary><p>The original comparison used an earlier planner. Across the six-second travelling jumps it recorded 2.55 cm for MPC and 7.93 cm for the policy under the same world-space metric. Its high kick scored 3.53 cm using AD. We chose the nine excerpts for successful MPC tracking before running the policy. <a href="media/reference-overlay.mp4">Nine-motion grid</a> · <a href="media/policy-and-mpc.mp4">Side by side</a> · <a href="media/scores.json">Original scores for all nine</a></p></details>
-<nav class="parts" aria-label="Series navigation"><a rel="prev" href="index.html">← How to differentiate a MuJoCo step</a><a href="../">Writing</a></nav>
+<details><summary>The earlier nine-motion comparison</summary><p>The original comparison used an earlier planner. Across the six-second travelling jumps it recorded 2.55 cm for MPC and 7.93 cm for the policy under the same world-space metric. Its high kick scored 3.53 cm using AD. We chose the nine excerpts for successful MPC tracking before running the policy. <a href="media/scores.json">Original scores for all nine</a></p></details>
+<h2 id="videos">Tracking videos</h2>
+<figure><video class="result-video" controls playsinline preload="metadata" width="720" height="422" poster="media/g1-tracking.jpg"><source src="media/g1-tracking.mp4" type="video/mp4"></video><figcaption>iLQR on the left, the frozen policy on the right. The blue outline is the recorded target. Each excerpt lasts six seconds. <a href="media/g1-tracking.mp4">Open video</a></figcaption></figure>
+<figure><video class="result-video" controls playsinline preload="metadata" poster="media/reference-overlay.jpg"><source src="media/reference-overlay.mp4" type="video/mp4"></video><figcaption>Nine motions from the earlier iLQR run, with the recorded targets overlaid. <a href="media/reference-overlay.mp4">Open video</a></figcaption></figure>
+<figure><video class="result-video" controls playsinline preload="metadata" poster="media/policy-and-mpc.jpg"><source src="media/policy-and-mpc.mp4" type="video/mp4"></video><figcaption>The same nine motions with the earlier iLQR controller and the frozen SuperMimic reproduction. <a href="media/policy-and-mpc.mp4">Open video</a></figcaption></figure>
+<figure><video class="result-video" controls playsinline preload="metadata" poster="media/balance-recovery.jpg"><source src="media/balance-recovery.mp4" type="video/mp4"></video><figcaption>Balance recovery during the kick. Both robots receive the same sideways push of 10 N·s while standing on the left foot. Here iLQR uses feedback gains from its planned kick, and SuperMimic uses its usual observation history. <a href="media/balance-recovery.mp4">Open video</a></figcaption></figure>
+<nav class="parts" aria-label="Series navigation"><a rel="prev" href="derivatives.html">← How to differentiate a MuJoCo step</a><a href="./">Series contents</a></nav>
 </article></main>
   <footer class="folio"><a href="/">Daniel Layeghi</a><span data-theme-control></span></footer>
 </body>

@@ -1,3 +1,5 @@
+const scrollEquations = document.currentScript.hasAttribute('data-scroll-equations');
+
 window.MathJax = {
   tex: {
     macros: {
@@ -8,8 +10,8 @@ window.MathJax = {
   },
   output: {
     displayAlign: 'left',
-    displayOverflow: 'linebreak',
-    linebreaks: { inline: true, width: '100%' }
+    displayOverflow: scrollEquations ? 'overflow' : 'linebreak',
+    linebreaks: { inline: !scrollEquations, width: '100%' }
   },
   startup: {
     pageReady() {
@@ -36,6 +38,10 @@ window.MathJax = {
         let width = article.clientWidth;
         let pending;
         function reflow() {
+          if (scrollEquations) {
+            markScrollable();
+            return;
+          }
           clearTimeout(pending);
           pending = setTimeout(() => {
             // Re-measure the line width after rotation or opening a derivation.
