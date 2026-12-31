@@ -6,6 +6,20 @@ const form = document.getElementById('unlock');
 const input = document.getElementById('access');
 const message = document.getElementById('status');
 const heading = document.title;
+const short = document.body.dataset.page === 'shortlist';
+const context = short ? 'retold-shortlist/v1' : 'retold-landscape/v1';
+const dataFile = (short ? './shortlist.bin' : './landscape.bin') + '?v=' + document.body.dataset.revision;
+const destination = new URL(short ? '../' : 'shortlist/', location.href);
+
+// The sandbox cannot read the key or choose an arbitrary navigation target.
+window.addEventListener('message', event => {
+  if (event.source !== map.contentWindow || event.origin !== 'null' ||
+      event.data !== 'retold:change-page' || map.hidden) return;
+  const key = new URLSearchParams(location.hash.slice(1)).get('key');
+  if (!key || !/^[A-Za-z0-9_-]{43}$/.test(key)) return;
+  destination.hash = 'key=' + key;
+  location.assign(destination.href);
+});
 let attempt = 0;
 
 function showForm(text, error = false) {
@@ -32,10 +46,10 @@ async function openMap(encoded) {
   gate.hidden = false;
   form.hidden = true;
   message.classList.remove('error');
-  message.textContent = 'Opening the map…';
+  message.textContent = short ? 'Opening the shortlist…' : 'Opening the map…';
   let bytes;
   try {
-    const response = await fetch('./landscape.bin', { credentials: 'omit', referrerPolicy: 'no-referrer' });
+    const response = await fetch(dataFile, { cache: 'no-cache', credentials: 'omit', referrerPolicy: 'no-referrer' });
     if (!response.ok) throw new Error('download');
     bytes = new Uint8Array(await response.arrayBuffer());
   } catch {
@@ -49,7 +63,7 @@ async function openMap(encoded) {
     const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
     const html = await crypto.subtle.decrypt({
       name: 'AES-GCM', iv: bytes.slice(0, 12),
-      additionalData: new TextEncoder().encode('retold-landscape/v1'), tagLength: 128
+      additionalData: new TextEncoder().encode(context), tagLength: 128
     }, key, bytes.slice(12));
     if (current !== attempt) return;
     input.value = '';
