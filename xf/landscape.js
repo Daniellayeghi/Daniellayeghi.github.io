@@ -72,7 +72,10 @@ async function openMap(encoded) {
       gate.hidden = true;
       map.hidden = false;
     };
-    map.srcdoc = new TextDecoder().decode(html);
+    const documentText = new TextDecoder().decode(html);
+    // Only the fixed view name crosses the iframe boundary. The private fragment stays here.
+    const assembly = short && new URLSearchParams(location.search).get('view') === 'assembly';
+    map.srcdoc = assembly ? documentText.replace('<html lang="en">', '<html lang="en" data-view="assembly">') : documentText;
   } catch {
     if (current === attempt) showForm('This key did not open the map. Check the full link and try again.', true);
   }
