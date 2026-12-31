@@ -1,0 +1,29 @@
+:root { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: #12263e; background: #f7f9fc; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+main { padding: 0 clamp(18px, 3vw, 46px); }
+header { display: flex; align-items: center; gap: 5px; padding: 20px 0; font-size: 22px; font-weight: 600; letter-spacing: -.04em; border-bottom: 1px solid #dce3ed; }
+.subtle { color: #526886; font-weight: 400; }
+.symbol { margin-right: 6px; width: 31px; height: 31px; position: relative; border-radius: 50%; border: 1px solid #9aacc4; background: #eaf0f8; }
+.symbol i { position: absolute; background: #55759b; border-radius: 50%; }
+.symbol i:first-child { width: 14px; height: 14px; top: 8px; left: 3px; }
+.symbol i:nth-child(2) { width: 9px; height: 9px; top: 13px; left: 18px; }
+.symbol i:last-child { width: 6px; height: 6px; top: 5px; left: 17px; }
+section { margin: clamp(52px, 18vh, 175px) auto 32px; max-width: 535px; }
+h1 { font-size: clamp(31px, 5vw, 39px); margin: 10px 0 16px; line-height: 1.08; letter-spacing: -.045em; font-weight: 550; }
+p { line-height: 1.55; color: #506783; }
+.eyebrow { font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .12em; margin: 0; }
+form { margin: 30px 0 18px; }
+label { display: block; font-size: 14px; font-weight: 550; margin-bottom: 9px; }
+form div { display: flex; gap: 10px; }
+input, button { font: inherit; border-radius: 6px; min-height: 47px; padding: 11px 15px; }
+input { flex: 1; min-width: 0; border: 1px solid #a9bbd2; background: white; }
+button { background: #1d426e; color: white; cursor: pointer; border: 0; font-weight: 500; }
+button:hover { background: #132f52; }
+button span { margin-left: 6px; }
+:is(input, button):focus-visible { outline: 3px solid #7d9ec6; outline-offset: 3px; }
+#status.error { color: #943b2b; }
+#note { font-size: 13px; }
+iframe { display: block; border: 0; position: fixed; inset: 0; width: 100%; height: 100%; height: 100dvh; }
+@media (max-width: 460px) { form div { flex-direction: column; } }
